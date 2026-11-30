@@ -1181,6 +1181,37 @@ assert(fbFilt.colsBefore === fbFilt.colsAfter && fbFilt.colsBefore >= 7, `Framew
 assert(fbFilt.effShrinks && fbFilt.docShrinks && fbFilt.implShrinks, `Framework Browser: each gap filter actually prunes the tree (doc ${fbFilt.docShrinks}, impl ${fbFilt.implShrinks}, eff ${fbFilt.effShrinks})`);
 assert(fbFilt.clearShown && fbFilt.clearGone, 'Framework Browser: a Clear control appears when a filter is on and disappears when cleared');
 
+// ── Cross-pillar statement: one statement (home = Governance) documents a DORA
+//    objective whose capability is Digital Operational Resilience Testing. The
+//    objective must roll up to ITS capability, and the statement must appear
+//    under that capability (not its home) in RICA + ownership. ──
+const xcap = await page.evaluate(() => {
+  // One statement ("secure software development, change & testing"), filed in the
+  // IT Governance policy, documents TWO objectives in TWO different pillars.
+  const asmt = {
+    id: 'xpill', label: 'Cross-pillar', date: '2026-01-01',
+    doraRows: [
+      { obligationId: 'XPILL-TEST', article: 'Article 25 — Resilience testing', requirement: 'Testing programme', capability: 'Digital Operational Resilience Testing', statementRef: 'SSD-01', statementHeader: 'Secure software development, change & testing', document: 'IT Governance Policy' },
+      { obligationId: 'XPILL-CHG', article: 'RTS 16 — Change management', requirement: 'Change controls', capability: 'ICT Change Management', statementRef: 'SSD-01', statementHeader: 'Secure software development, change & testing', document: 'IT Governance Policy' },
+    ],
+    policyRows: [{ capId: 'governance_mgmt', statementRef: 'SSD-01', statementHeader: 'Secure software development, change & testing', statementDetail: 'Secure SDLC, change control and resilience testing.', document: 'IT Governance Policy', type: 'locPol', owner: 'CISO' }],
+    riskPolicyFacts: [],
+  };
+  const sKey = 'governance_mgmt||' + ftNorm('SSD-01');
+  const trace = buildTraceabilityRows(asmt).rows;
+  const capOf = oid => (trace.find(r => r._oKey === oid) || {}).capability;
+  const docSet = [...(buildStatementDocCaps(asmt).get(sKey) || [])].sort();
+  const rica = (typeof pgsaModel === 'function') ? pgsaModel(asmt) : [];
+  const ricaCaps = rica.filter(c => c.stmts.some(s => ftNorm(s.ref) === ftNorm('SSD-01'))).map(c => c.id).sort();
+  const own = buildPolicyOwnership(asmt.policyRows, asmt.riskPolicyFacts, null, buildStatementDocCaps(asmt));
+  const ownCaps = own.filter(r => r.statements > 0).map(r => r.capId).sort();
+  return { testCap: capOf('XPILL-TEST'), chgCap: capOf('XPILL-CHG'), docSet, ricaCaps, ownCaps };
+});
+assert(xcap.testCap === 'Digital Operational Resilience Testing' && xcap.chgCap === 'ICT Change Management', `Cross-pillar: each objective rolls up to ITS own capability, not the documenting Governance statement's (${xcap.testCap} · ${xcap.chgCap})`);
+assert(xcap.docSet.join(',') === 'change_mgmt,resilience_testing', `Cross-pillar: the one statement documents BOTH capabilities (${xcap.docSet.join(',')})`);
+assert(xcap.ricaCaps.join(',') === 'change_mgmt,resilience_testing', `Cross-pillar RICA: the statement appears under EVERY capability it documents, not its home (${xcap.ricaCaps.join(',')})`);
+assert(xcap.ownCaps.join(',') === 'change_mgmt,resilience_testing' && !xcap.ownCaps.includes('governance_mgmt'), `Cross-pillar ownership: the statement is attributed to every capability it documents (${xcap.ownCaps.join(',')})`);
+
 console.log(fails === 0 ? '\n=== ALL CHECKS PASSED ===' : `\n=== ${fails} FAILED ===`);
 await browser.close();
 process.exit(fails ? 1 : 0);

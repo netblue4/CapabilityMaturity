@@ -362,27 +362,36 @@ function buildGovernanceRows(policyRows, facts) {
 // statements they own, and how many distinct (non-closed) controls
 // operationalise those statements. Accountable owner comes from the policy
 // statement's Owner column; a blank owner is grouped as "Unassigned".
-function buildPolicyOwnership(policyRows, facts, capNameFn) {
+function buildPolicyOwnership(policyRows, facts, capNameFn, docCapsMap) {
   const capName = (typeof capNameFn === 'function') ? capNameFn
     : (id => (CONFIG.capabilities || []).find(c => c.id === id)?.name || id);
   const map = {};
   const gkey = (capId, doc, owner) => capId + '||' + doc + '||' + owner;
+  // A statement (and the controls behind it) is attributed to every capability
+  // whose DORA objective it documents; if it documents none, to its home
+  // capability. Mirrors RICA / the Capability Lens for cross-pillar statements.
+  const targetCaps = (capId, ref) => {
+    if (docCapsMap) { const s = docCapsMap.get(capId + '||' + ftNorm(ref)); if (s && s.size) return [...s]; }
+    return [capId];
+  };
 
-  // Statements owned — one count per distinct statement.
+  // Statements owned — one count per distinct statement, per capability it documents.
   const seenStmt = new Set();
   (policyRows || []).forEach(pr => {
     const doc   = (pr.document || '').trim() || '(no document)';
     const owner = (pr.owner || '').trim() || 'Unassigned';
-    const key   = gkey(pr.capId, doc, owner);
-    const g = map[key] || (map[key] = { capId: pr.capId, capName: capName(pr.capId), document: doc, owner, statements: 0, controls: 0, ctrlImpl: 0, ctrlDraft: 0, _ctrl: new Set() });
-    const sKey = pr.capId + '||' + ftNorm(pr.statementRef);
-    if (seenStmt.has(sKey)) return;   // one row per distinct statement
-    seenStmt.add(sKey);
-    g.statements++;
+    targetCaps(pr.capId, pr.statementRef).forEach(tc => {
+      const key = gkey(tc, doc, owner);
+      const g = map[key] || (map[key] = { capId: tc, capName: capName(tc), document: doc, owner, statements: 0, controls: 0, ctrlImpl: 0, ctrlDraft: 0, _ctrl: new Set() });
+      const sKey = tc + '||' + pr.capId + '||' + ftNorm(pr.statementRef);   // one row per (capability × statement)
+      if (seenStmt.has(sKey)) return;
+      seenStmt.add(sKey);
+      g.statements++;
+    });
   });
 
   // Controls owned — distinct non-closed controls mapping to a statement the
-  // owner holds, attributed to that statement's (capability × document × owner)
+  // owner holds, attributed to every (capability it documents × document × owner)
   // and split by status (implemented vs draft).
   (facts || []).filter(f => !ftIsClosedControl(f) && (f.controlName || '').trim()).forEach(f => {
     const cid = ftNorm(f.controlNumber) + '|' + ftNorm(f.controlName);
@@ -390,11 +399,13 @@ function buildPolicyOwnership(policyRows, facts, capNameFn) {
     (f.matchedPolicyRows || []).forEach(mp => {
       const doc   = (mp.document || '').trim() || '(no document)';
       const owner = (mp.owner || '').trim() || 'Unassigned';
-      const g = map[gkey(mp.capId, doc, owner)];
-      if (!g || g._ctrl.has(cid)) return;
-      g._ctrl.add(cid);
-      g.controls++;
-      if (impl) g.ctrlImpl++; else g.ctrlDraft++;
+      targetCaps(mp.capId, mp.statementRef).forEach(tc => {
+        const g = map[gkey(tc, doc, owner)];
+        if (!g || g._ctrl.has(cid)) return;
+        g._ctrl.add(cid);
+        g.controls++;
+        if (impl) g.ctrlImpl++; else g.ctrlDraft++;
+      });
     });
   });
 
@@ -779,7 +790,13 @@ function buildTraceabilityRows(assessment) {
     const article = o ? o.article : '';
     const oid = o ? o.obligationId : '';
     const ci = (c && capId != null) ? ctrlInfo(capId, c) : null;
-    const rowCap = s ? capName(s.capId) : (o ? resolveCap(o.capability) : '');
+    // Capability roll-up rule: a DORA objective ALWAYS groups under its own
+    // capability (from the mapping), covered or not — one statement can document
+    // objectives across several pillars/capabilities, so each objective rolls up
+    // where DORA puts it, never to the documenting statement's capability. A row
+    // with no objective (a statement not mapped in the DORA upload) keeps the
+    // statement's home capability.
+    const rowCap = o ? resolveCap(o.capability) : (s ? capName(s.capId) : '');
     // Pillar: DORA uses the capability-name rule (unchanged); MiCA/NIST use the
     // objective's own group (MiCA domain / NIST function).
     const pid = (typeof lensPillarId === 'function') ? lensPillarId(rowCap, o ? o.group : '') : doraPillarForCapabilityName(rowCap);
@@ -849,6 +866,27 @@ function buildTraceabilityRows(assessment) {
   });
 
   return { rows, totals: { rows: rows.length, objectives: seenO.size, statements: seenS.size, controls: seenC.size, covered: model.coveredObligations, obligations: model.totalObligations } };
+}
+
+// Statement (home capId||ref) → Set of capIds whose DORA objectives it documents.
+// Mirrors the trace's capability roll-up for the statement-list views (RICA,
+// Policy-statement ownership): a statement that documents objectives across
+// several pillars appears under EACH of their capabilities. A statement that
+// documents no DORA objective is absent from the map, so those views fall back
+// to its home capability. Derived from the trace so it stays in lock-step with
+// "By capability", the Capability Lens, Control Coverage and the Framework Browser.
+function buildStatementDocCaps(assessment) {
+  const caps = CONFIG.capabilities || [];
+  const idByName = {}; caps.forEach(c => { idByName[c.name] = c.id; });
+  const trace = buildTraceabilityRows(assessment).rows;
+  const map = new Map();
+  trace.forEach(r => {
+    if (!r._sKey || !r._oKey) return;            // only rows that document an objective
+    const id = idByName[r.capability];           // r.capability is the objective's capability (re-homed)
+    if (!id) return;
+    (map.get(r._sKey) || map.set(r._sKey, new Set()).get(r._sKey)).add(id);
+  });
+  return map;
 }
 
 // ── Planning table — RTM → controls, flattened for export ─────────

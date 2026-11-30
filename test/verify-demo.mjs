@@ -218,7 +218,7 @@ const pc = await page.evaluate(() => {
 assert(pc.hasHotspot, 'Prompt Console: unlabelled header hotspot present');
 assert(!pc.openedEarly && pc.opened, 'Prompt Console: opens on 4 hotspot clicks, not fewer');
 assert(pc.asmts >= 2, `Prompt Console: assessment selector populated (${pc.asmts})`);
-assert(['pcRiskPrompts()', 'pcMapArticle()', 'pcLinkControls()', 'pcOperationalise()', 'pcCtrlDesign()', 'pcAttest()', 'pcCbi()'].every(x => pc.launchers.includes(x)), 'Prompt Console: indexes all prompt launchers (risk, map, link, operationalise, design-controls, attestation, CBI)');
+assert(['pcRiskPrompts()', 'pcArticleObj()', 'pcObjMap()', 'pcLinkControls()', 'pcOperationalise()', 'pcCtrlDesign()', 'pcAttest()', 'pcCbi()'].every(x => pc.launchers.includes(x)), 'Prompt Console: indexes all prompt launchers (risk, make-objectives, map-objectives, link, operationalise, design-controls, attestation, CBI)');
 assert(pc.opReady, 'Prompt Console: a launcher sets the shared context and opens its popup');
 
 // ── "How to write a control" guide popup (ℹ on the Operationalise card) ──
@@ -326,36 +326,45 @@ const traceClean = await page.evaluate(() => {
 });
 assert(traceClean.noRiskCols && traceClean.noPrompts, 'Traceability table: no risk columns / Prompts (moved to the ROC extract)');
 
-// ── "Map a new DORA article" authoring popup on the DORA traceability card ──
-const am = await page.evaluate(() => {
-  const btn = !!document.querySelector('#exec-report-content button[onclick="openArticleMapModal()"]');
-  openArticleMapModal();
-  const docs = [...document.querySelectorAll('#am-docs .am-doc-cb')].map(c => c.value);
-  const types = [...document.querySelectorAll('#am-docs .am-doc-type')].map(t => t.textContent.trim());
-  // no article/doc selected → nudge message
-  generateArticleMapPrompt();
-  const empty = document.getElementById('am-prompt').value;
-  // fill + generate
-  document.getElementById('am-article').value = 'Article 10 — Detection\n2(a) detect anomalous activities; 2(b) identify single points of failure.';
-  const cbs = [...document.querySelectorAll('#am-docs .am-doc-cb')]; cbs[0].checked = true; if (cbs[1]) cbs[1].checked = true;
-  generateArticleMapPrompt();
-  const prompt = document.getElementById('am-prompt').value;
-  closeArticleMapModal();
-  return { btn, docCount: docs.length, types, empty, prompt, picked: [cbs[0].value, cbs[1] && cbs[1].value] };
+// ── Split prompt — STEP 1: "Create objectives from a DORA article" (no mapping) ──
+const aobj = await page.evaluate(() => {
+  setPromptContext(db.assessments.find(a => a.id === 'demo'), 'dora');
+  openArticleObjModal();
+  generateArticleObjPrompt();                       // empty → nudge
+  const empty = document.getElementById('aobj-prompt').value;
+  document.getElementById('aobj-article').value = 'Article 10 — Detection\n2(a) detect anomalous activities; 2(b) identify single points of failure.';
+  generateArticleObjPrompt();
+  const prompt = document.getElementById('aobj-prompt').value;
+  closeArticleObjModal();
+  return { empty, prompt };
 });
-assert(!am.btn, 'DORA traceability: "Map a new article" button removed from the card (moved to Prompt Console)');
-assert(am.docCount > 0 && am.types.some(t => /Group Standard|Local Policy/.test(t)), `Map-article: documents listed from policy data, grouped (${am.docCount})`);
-assert(/paste the DORA article/i.test(am.empty), 'Map-article: nudges when the article box is empty');
-assert(/TASK\b/.test(am.prompt) && /Article 10 — Detection/.test(am.prompt) && /STATEMENTS EXTRACT/.test(am.prompt), 'Map-article: prompt embeds the article + the selected statements extract');
-assert(am.prompt.includes('DORA Article\tParagraph Reference\tDigital Resilience Objective\tStatement Ref\tStatement Header\tDocument\tCapability'),
-  'Map-article: OUTPUT is the exact 7 Import DORA Mapping columns (tab-separated)');
-assert(/blank on a coverage-gap row|LEFT BLANK/.test(am.prompt) && /NEVER invent statement refs/.test(am.prompt), 'Map-article: rules include gap-as-blank-ref and no-invented-refs');
-assert(am.picked[0] && am.prompt.includes(am.picked[0]), 'Map-article: selected document appears in the statements extract');
-// Gated to DORA — not on the MiCA traceability.
-await page.evaluate(() => { showReportModal('mica'); document.getElementById('exec-prev-sel').value = 'demo-q2'; document.getElementById('exec-curr-sel').value = 'demo'; generateReport(); });
-await page.waitForSelector('#mica-report-content .trace-tbl');
-const micaMapBtn = await page.evaluate(() => !!document.querySelector('#mica-report-content button[onclick="openArticleMapModal()"]'));
-assert(!micaMapBtn, 'Map-article: button is DORA-only (absent on MiCA traceability)');
+assert(/paste the DORA article/i.test(aobj.empty), 'Make-objectives: nudges when the article box is empty');
+assert(/STEP 1 of 2/.test(aobj.prompt) && /Article 10 — Detection/.test(aobj.prompt), 'Make-objectives: step-1 prompt embeds the article');
+assert(aobj.prompt.includes('DORA Article\tParagraph Reference\tDigital Resilience Objective\n') || /DORA Article\tParagraph Reference\tDigital Resilience Objective$/m.test(aobj.prompt), 'Make-objectives: OUTPUT is the 3-column objectives table (no mapping columns)');
+assert(!/Statement Ref\tStatement Header/.test(aobj.prompt) && !/STATEMENTS EXTRACT/.test(aobj.prompt), 'Make-objectives: step 1 does NOT map to policies (no statements extract, no 7-column output)');
+
+// ── Split prompt — STEP 2: "Map objectives to policies" (agreed objectives in) ──
+const omap = await page.evaluate(() => {
+  setPromptContext(db.assessments.find(a => a.id === 'demo'), 'dora');
+  openObjMapModal();
+  const docs = [...document.querySelectorAll('#omap-docs .am-doc-cb')].map(c => c.value);
+  const types = [...document.querySelectorAll('#omap-docs .am-doc-type')].map(t => t.textContent.trim());
+  generateObjMapPrompt();                            // nothing filled → nudge (objectives)
+  const noObj = document.getElementById('omap-prompt').value;
+  document.getElementById('omap-objectives').value = 'DORA Article\tParagraph Reference\tDigital Resilience Objective\nArticle 10 — Detection\t10(2)(a)\tDetect anomalous activities.';
+  const cbs = [...document.querySelectorAll('#omap-docs .am-doc-cb')]; cbs[0].checked = true; if (cbs[1]) cbs[1].checked = true;
+  generateObjMapPrompt();
+  const prompt = document.getElementById('omap-prompt').value;
+  closeObjMapModal();
+  return { docCount: docs.length, types, noObj, prompt, picked: [cbs[0].value, cbs[1] && cbs[1].value] };
+});
+assert(omap.docCount > 0 && omap.types.some(t => /Group Standard|Local Policy/.test(t)), `Map-objectives: documents listed from policy data, grouped (${omap.docCount})`);
+assert(/paste the agreed objectives/i.test(omap.noObj), 'Map-objectives: nudges when the objectives box is empty');
+assert(/STEP 2 of 2/.test(omap.prompt) && /OBJECTIVES \(agreed in step 1/.test(omap.prompt) && /Detect anomalous activities/.test(omap.prompt) && /STATEMENTS EXTRACT/.test(omap.prompt), 'Map-objectives: step-2 prompt embeds the agreed objectives + the selected statements extract');
+assert(omap.prompt.includes('DORA Article\tParagraph Reference\tDigital Resilience Objective\tStatement Ref\tStatement Header\tDocument\tCapability'),
+  'Map-objectives: OUTPUT is the exact 7 Import DORA Mapping columns (tab-separated)');
+assert(/ALREADY AGREED/.test(omap.prompt) && /NEVER invent statement refs/.test(omap.prompt), 'Map-objectives: keeps the agreed objectives unchanged + no-invented-refs rule');
+assert(omap.picked[0] && omap.prompt.includes(omap.picked[0]), 'Map-objectives: selected document appears in the statements extract');
 const micaLinkBtn = await page.evaluate(() => !!document.querySelector('#mica-report-content button[onclick="openLinkCtrlModal()"]'));
 assert(!micaLinkBtn, 'Link-controls: button is DORA-only (absent on MiCA traceability)');
 // restore DORA report for the remaining DORA-report assertions

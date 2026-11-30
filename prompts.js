@@ -341,21 +341,49 @@ function _amExtractTable(rows) {
   const body = rows.map(r => '| ' + [r.cap, r.ref, r.doc, r.type, r.header, r.detail].map(_amCell).join(' | ') + ' |').join('\n');
   return head + '\n' + sep + '\n' + body;
 }
-function _amPromptText(article, ext) {
+// STEP 1 — create objectives from a DORA article (no policy mapping yet).
+function _amObjPromptText(article) {
   return `You are a DORA (Digital Operational Resilience Act) regulatory-oversight analyst at a regulated financial entity.
 
 TASK
-Create digital-resilience objectives for the DORA article / RTS below, then map each objective to the policy / group-standard statements provided. Return a mapping table I can paste straight into our "Import DORA Mapping" upload.
+This is STEP 1 of 2. Break the DORA article / RTS below into a clean set of single-purpose digital-resilience objectives. Do NOT map to any policy or statement yet — we agree the objectives first, then map them to statements in step 2.
 
 RULES
-1. The DORA article and the statements use DIFFERENT, non-matching taxonomies — the article is finer-grained; the statements are coarser, with catch-all capabilities such as "Ops". Use the Capability column only as a HINT to narrow candidates — never require the labels to match. Match on the MEANING of the requirement.
-2. Break the article into single-purpose digital-resilience objectives. An objective may map to MANY statements — list them all, ONE output row per (objective × matched statement).
-3. If an objective has NO adequate statement, output ONE row for it with Statement Ref, Statement Header and Document LEFT BLANK — this is a coverage gap to disclose (exception evidence); the objective still appears, as uncovered.
-4. Match a statement only when its text genuinely satisfies the objective. NEVER invent statement refs — use only refs that appear in the STATEMENTS EXTRACT below. Ignore any separator rows that carry only a capability name with an empty Statement Ref.
-5. Paragraph Reference = the article's own paragraph / point reference where it exists (e.g. 10(1), 10(2)(a)); otherwise number them <DORA Ref>-1, -2, … Order the output grouped by Paragraph Reference.
+1. Break the article into single-purpose objectives — ONE discrete obligation each (what the entity must achieve or do). Split compound requirements into separate objectives.
+2. Paragraph Reference = the article's own paragraph / point reference where it exists (e.g. 10(1), 10(2)(a)); otherwise number them <DORA Ref>-1, -2, … Order the output grouped by Paragraph Reference.
+3. Digital Resilience Objective = ONE concise sentence stating the objective, in plain supervisory language.
+4. Use ONLY what the article says — never invent an obligation that is not in the text. Skip a paragraph that is purely definitional or procedural with no obligation.
+
+WORK AS A DIALOGUE
+After the table, briefly list the judgement calls you made (compound requirements you split, paragraphs you skipped and why) so I can refine. Regenerate the table whenever I ask.
+
+OUTPUT
+Return the objectives as a table in a single code block — TAB-SEPARATED values, header row first, with EXACTLY these three columns and no others:
+DORA Article\tParagraph Reference\tDigital Resilience Objective
+- DORA Article — the article / RTS name (e.g. "RTS 10 — Vulnerability and patch management"), identical on every row.
+- Paragraph Reference — per rule 2 (this is the objective's id).
+- Digital Resilience Objective — per rule 3.
 
 DORA ARTICLE / RTS
 ${article}
+`;
+}
+// STEP 2 — map the agreed objectives to policy / group-standard statements.
+function _amMapPromptText(objectives, ext) {
+  return `You are a DORA (Digital Operational Resilience Act) regulatory-oversight analyst at a regulated financial entity.
+
+TASK
+This is STEP 2 of 2. The digital-resilience objectives below are ALREADY AGREED (from step 1) — do NOT create, split or reword them. Map each objective to the policy / group-standard statements provided, and return a mapping table I can paste straight into our "Import DORA Mapping" upload.
+
+RULES
+1. The objectives and the statements use DIFFERENT, non-matching taxonomies — the objectives are finer-grained; the statements are coarser, with catch-all capabilities such as "Ops". Use the Capability column only as a HINT to narrow candidates — never require the labels to match. Match on the MEANING of the requirement.
+2. An objective may map to MANY statements — list them all, ONE output row per (objective × matched statement). Keep EVERY objective, in the order given.
+3. If an objective has NO adequate statement, output ONE row for it with Statement Ref, Statement Header and Document LEFT BLANK — this is a coverage gap to disclose (exception evidence); the objective still appears, as uncovered.
+4. Match a statement only when its text genuinely satisfies the objective. NEVER invent statement refs — use only refs that appear in the STATEMENTS EXTRACT below. Ignore any separator rows that carry only a capability name with an empty Statement Ref.
+5. Carry the DORA Article, Paragraph Reference and Digital Resilience Objective through EXACTLY as given in the OBJECTIVES — never change their wording or ids.
+
+OBJECTIVES (agreed in step 1 — paste the step-1 table or your refined version)
+${objectives}
 
 STATEMENTS EXTRACT (policy / group-standard statements to map against)
 ${_amExtractTable(ext)}
@@ -363,20 +391,42 @@ ${_amExtractTable(ext)}
 OUTPUT
 Return ONLY a table as TAB-SEPARATED values inside a single code block, header row first, with EXACTLY these seven columns and no others:
 DORA Article\tParagraph Reference\tDigital Resilience Objective\tStatement Ref\tStatement Header\tDocument\tCapability
-- DORA Article — the article/RTS name (e.g. "RTS 10 — Vulnerability and patch management"), identical on every row.
-- Paragraph Reference — per rule 5 (this is the objective's id).
-- Digital Resilience Objective — one concise sentence stating the objective.
+- DORA Article / Paragraph Reference / Digital Resilience Objective — copied from the OBJECTIVES above, unchanged.
 - Statement Ref / Statement Header / Document — the matched statement, copied verbatim from the extract (all three blank on a coverage-gap row).
 - Capability — the matched statement's Capability (blank on a gap row).
 Output nothing except that single code block — no commentary, no extra columns.
 `;
 }
-function openArticleMapModal() {
-  const m = document.getElementById('article-map-modal');
+// STEP 1 modal — article → objectives.
+function openArticleObjModal() {
+  const m = document.getElementById('article-obj-modal');
+  if (!m) return;
+  const art = document.getElementById('aobj-article'); if (art) art.value = '';
+  const out = document.getElementById('aobj-prompt'); if (out) out.value = '';
+  m.style.display = 'flex';
+}
+function generateArticleObjPrompt() {
+  const out = document.getElementById('aobj-prompt'); if (!out) return;
+  const article = (document.getElementById('aobj-article').value || '').trim();
+  if (!article) { out.value = '⚠ Paste the DORA article / RTS text first.'; return; }
+  out.value = _amObjPromptText(article);
+}
+function copyArticleObjPrompt(btn) {
+  const ta = document.getElementById('aobj-prompt'); if (!ta || !ta.value) return;
+  const done = ok => { const o = btn.textContent; btn.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { btn.textContent = o; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(() => done(true)).catch(() => { ta.select(); done(false); });
+  } else { ta.select(); try { document.execCommand('copy'); done(true); } catch (e) { done(false); } }
+}
+function closeArticleObjModal() { const m = document.getElementById('article-obj-modal'); if (m) m.style.display = 'none'; }
+
+// STEP 2 modal — agreed objectives + picked policies → the Import DORA Mapping table.
+function openObjMapModal() {
+  const m = document.getElementById('obj-map-modal');
   if (!m || !_amA) return;
   const esc = (typeof escHtml === 'function') ? escHtml : (s => String(s == null ? '' : s));
   const docs = _amDocList();
-  const host = document.getElementById('am-docs');
+  const host = document.getElementById('omap-docs');
   if (host) {
     if (!docs.length) host.innerHTML = '<p class="policy-no-data" style="margin:.3rem 0">No policy data in this assessment — import Policy Data first.</p>';
     else {
@@ -387,15 +437,15 @@ function openArticleMapModal() {
           `<label class="am-doc"><input type="checkbox" class="am-doc-cb" value="${esc(d.document)}"> ${esc(d.document)} <span class="am-doc-n">(${d.count})</span></label>`).join('')}</div>`).join('');
     }
   }
-  const art = document.getElementById('am-article'); if (art) art.value = '';
-  const out = document.getElementById('am-prompt'); if (out) out.value = '';
+  const obj = document.getElementById('omap-objectives'); if (obj) obj.value = '';
+  const out = document.getElementById('omap-prompt'); if (out) out.value = '';
   m.style.display = 'flex';
 }
-function generateArticleMapPrompt() {
-  const out = document.getElementById('am-prompt'); if (!out) return;
-  const article = (document.getElementById('am-article').value || '').trim();
-  const checked = [...document.querySelectorAll('#am-docs .am-doc-cb:checked')].map(c => c.value);
-  if (!article) { out.value = '⚠ Paste the DORA article / RTS text first.'; return; }
+function generateObjMapPrompt() {
+  const out = document.getElementById('omap-prompt'); if (!out) return;
+  const objectives = (document.getElementById('omap-objectives').value || '').trim();
+  const checked = [...document.querySelectorAll('#omap-docs .am-doc-cb:checked')].map(c => c.value);
+  if (!objectives) { out.value = '⚠ Paste the agreed objectives from step 1 first.'; return; }
   if (!checked.length) { out.value = '⚠ Tick at least one policy or group standard to map against.'; return; }
   const cN = id => _amWithLens(() => (typeof lensCapName === 'function') ? lensCapName(_amA, id) : id);
   const rows = [];
@@ -405,16 +455,16 @@ function generateArticleMapPrompt() {
   })));
   const seen = new Set();
   const ext = rows.filter(r => { const k = r.doc + '|' + (r.ref || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-  out.value = _amPromptText(article, ext);
+  out.value = _amMapPromptText(objectives, ext);
 }
-function copyArticleMapPrompt(btn) {
-  const ta = document.getElementById('am-prompt'); if (!ta || !ta.value) return;
+function copyObjMapPrompt(btn) {
+  const ta = document.getElementById('omap-prompt'); if (!ta || !ta.value) return;
   const done = ok => { const o = btn.textContent; btn.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { btn.textContent = o; }, 1500); };
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(ta.value).then(() => done(true)).catch(() => { ta.select(); done(false); });
   } else { ta.select(); try { document.execCommand('copy'); done(true); } catch (e) { done(false); } }
 }
-function closeArticleMapModal() { const m = document.getElementById('article-map-modal'); if (m) m.style.display = 'none'; }
+function closeObjMapModal() { const m = document.getElementById('obj-map-modal'); if (m) m.style.display = 'none'; }
 
 // ── "Link statements to controls" prompt (DORA Reporting → traceability card) ──
 // Maps risk-treatment controls to policy/GS statements by intent. Pick one or
@@ -866,10 +916,14 @@ if (typeof window !== 'undefined') {
   window.updatePromptView = updatePromptView;
   window.copyPromptText = copyPromptText;
   window.buildPromptText = buildPromptText;
-  window.openArticleMapModal = openArticleMapModal;
-  window.generateArticleMapPrompt = generateArticleMapPrompt;
-  window.copyArticleMapPrompt = copyArticleMapPrompt;
-  window.closeArticleMapModal = closeArticleMapModal;
+  window.openArticleObjModal = openArticleObjModal;
+  window.generateArticleObjPrompt = generateArticleObjPrompt;
+  window.copyArticleObjPrompt = copyArticleObjPrompt;
+  window.closeArticleObjModal = closeArticleObjModal;
+  window.openObjMapModal = openObjMapModal;
+  window.generateObjMapPrompt = generateObjMapPrompt;
+  window.copyObjMapPrompt = copyObjMapPrompt;
+  window.closeObjMapModal = closeObjMapModal;
   window.openLinkCtrlModal = openLinkCtrlModal;
   window.generateLinkCtrlPrompt = generateLinkCtrlPrompt;
   window.copyLinkCtrlPrompt = copyLinkCtrlPrompt;

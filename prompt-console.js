@@ -29,7 +29,8 @@ function _pcLaunch(fn, forceDora) {
   if (typeof fn === 'function') fn();
 }
 function pcRiskPrompts() { _pcLaunch(window.openPromptsModal, false); }
-function pcMapArticle() { _pcLaunch(window.openArticleMapModal, true); }
+function pcArticleObj() { _pcLaunch(window.openArticleObjModal, true); }
+function pcObjMap() { _pcLaunch(window.openObjMapModal, true); }
 function pcLinkControls() { _pcLaunch(window.openLinkCtrlModal, true); }
 function pcOperationalise() { _pcLaunch(window.openCtrlDescModal, true); }
 function pcCtrlDesign() { _pcLaunch(window.openCtrlDesignModal, true); }
@@ -57,7 +58,8 @@ function renderPromptIndex() {
       ${card('AI prompts — DORA risks', 'Validate the risk · Control coverage · Reduce controls · Rewrite to CSA standard · Risk rationale & tier. Pick a risk inside the popup.', 'pcRiskPrompts()')}
     </div>
     <div class="pc-group"><div class="pc-group-hd">DORA authoring (traceability)</div>
-      ${card('✨ Map a new article', 'Paste a new DORA article/RTS, pick documents → objectives mapped to your statements in the Import DORA Mapping columns.', 'pcMapArticle()')}
+      ${card('✨ Create objectives from a DORA article', 'Step 1: paste a new DORA article/RTS → a clean set of digital-resilience objectives (one obligation each). Refine them with the LLM.', 'pcArticleObj()')}
+      ${card('✨ Map objectives to policies', 'Step 2: paste the agreed objectives + tick documents → each objective mapped to your statements in the Import DORA Mapping columns.', 'pcObjMap()')}
       ${card('✨ Link controls', 'Pick risks + policies/standards → map your controls to statements by intent.', 'pcLinkControls()')}
       ${card('✨ Operationalise controls', 'Expand a policy/standard, tick controls → reason through the rewrite, then build operational control(s) + control test(s) to the CSA standard.', 'pcOperationalise()', '', 'showControlGuideModal()')}
       ${card('✨ Design controls for statements', 'Onboarding a new policy/standard with no risk or control yet: tick one or more statements → propose a control set (grouping allowed), confirm, then build operational control(s) + control test(s) to the CSA standard.', 'pcCtrlDesign()', '', 'showControlGuideModal()')}
@@ -73,7 +75,8 @@ if (typeof window !== 'undefined') {
   window.showPromptConsole = showPromptConsole;
   window.renderPromptIndex = renderPromptIndex;
   window.pcRiskPrompts = pcRiskPrompts;
-  window.pcMapArticle = pcMapArticle;
+  window.pcArticleObj = pcArticleObj;
+  window.pcObjMap = pcObjMap;
   window.pcLinkControls = pcLinkControls;
   window.pcOperationalise = pcOperationalise;
   window.pcCtrlDesign = pcCtrlDesign;

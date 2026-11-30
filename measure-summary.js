@@ -360,7 +360,8 @@ function renderOwnershipCard(assessment) {
   const LFac = (typeof lensFacts === 'function') ? lensFacts(assessment) : (assessment.riskPolicyFacts || []);
   const capNameFn = (typeof lensCapName === 'function') ? (id => lensCapName(assessment, id)) : null;
   _ownDimLabel = (typeof lensDimLabel === 'function') ? lensDimLabel() : 'Capability';
-  const rows = buildPolicyOwnership(LPol, LFac, capNameFn);
+  const docCaps = (typeof buildStatementDocCaps === 'function') ? buildStatementDocCaps(assessment) : null;
+  const rows = buildPolicyOwnership(LPol, LFac, capNameFn, docCaps);
   const header = desc => `
     <div class="measure-card-header">
       <span class="measure-icon">👤</span>

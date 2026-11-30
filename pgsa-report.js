@@ -52,11 +52,18 @@ function pgsaModel(currentA) {
   const cov  = buildStatementCoverage(currentA.policyRows || [], currentA.riskPolicyFacts || []);
   const caps = CONFIG.capabilities || [];
   const capNm = id => (caps.find(c => c.id === id) || {}).name || id;
+  // A statement appears under every capability whose DORA objective it documents
+  // (one statement can document objectives across several pillars); if it
+  // documents none, it stays under its home capability.
+  const docCaps = (typeof buildStatementDocCaps === 'function') ? buildStatementDocCaps(currentA) : new Map();
   const byCap = {};
   cov.statements.forEach(s => {
     const ctrls = pgsaControls(s);
     const level = ctrls.length ? Math.max(...ctrls.map(c => c.level)) : 3;
-    (byCap[s.capId] = byCap[s.capId] || []).push(Object.assign({}, s, { ctrls, level }));
+    const row = Object.assign({}, s, { ctrls, level });
+    const documented = docCaps.get(s.capId + '||' + ftNorm(s.ref));
+    const targetIds = (documented && documented.size) ? [...documented] : [s.capId];
+    targetIds.forEach(id => { (byCap[id] = byCap[id] || []).push(row); });
   });
   const order = caps.map(c => c.id).filter(id => byCap[id]);
   Object.keys(byCap).forEach(id => { if (!order.includes(id)) order.push(id); });

@@ -213,26 +213,48 @@
       </div>
     </div>
 
-    <!-- "Map a new DORA article" authoring popup (DORA traceability card) -->
-    <div id="article-map-modal" class="modal-overlay" onclick="if(event.target===this)closeArticleMapModal()" style="display:none">
+    <!-- STEP 1 — "Create objectives from a DORA article" authoring popup -->
+    <div id="article-obj-modal" class="modal-overlay" onclick="if(event.target===this)closeArticleObjModal()" style="display:none">
       <div class="modal-box prompts-box am-box">
         <div class="modal-header">
-          <h3>✨ Map a new DORA article</h3>
-          <button class="modal-close" onclick="closeArticleMapModal()">✕</button>
+          <h3>✨ Create objectives from a DORA article</h3>
+          <button class="modal-close" onclick="closeArticleObjModal()">✕</button>
         </div>
-        <p class="am-intro">Paste a newly-applicable DORA article / RTS, pick the policies &amp; group standards to map it against, then generate a prompt that creates digital-resilience objectives and maps them — in the exact <b>Import DORA Mapping</b> columns, ready to paste into that upload.</p>
-        <label class="am-label">1 · DORA article / RTS text</label>
-        <textarea id="am-article" class="prompt-text am-article" spellcheck="false" placeholder="Paste the article or RTS text here…"></textarea>
-        <label class="am-label">2 · Policies / group standards to map against</label>
-        <div id="am-docs" class="am-docs"></div>
+        <p class="am-intro"><b>Step 1 of 2.</b> Paste a newly-applicable DORA article / RTS and the prompt breaks it into a clean set of <b>digital-resilience objectives</b> — one obligation each, numbered by paragraph, no policy mapping yet. Work with the LLM to get the objectives right, then use <b>Map objectives to policies</b> for step 2.</p>
+        <label class="am-label">DORA article / RTS text</label>
+        <textarea id="aobj-article" class="prompt-text am-article" spellcheck="false" placeholder="Paste the article or RTS text here…"></textarea>
         <div class="prompts-actions">
-          <button class="btn btn-primary" onclick="generateArticleMapPrompt()">Generate prompt</button>
+          <button class="btn btn-primary" onclick="generateArticleObjPrompt()">Generate prompt</button>
+          <span class="prompt-hint">Generate, copy, run in your LLM to get the objectives table — then refine them with the LLM.</span>
+        </div>
+        <label class="am-label">Prompt</label>
+        <textarea id="aobj-prompt" class="prompt-text" readonly spellcheck="false"></textarea>
+        <div class="prompts-actions">
+          <button class="btn btn-primary" onclick="copyArticleObjPrompt(this)">⧉ Copy prompt</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 — "Map objectives to policies" authoring popup -->
+    <div id="obj-map-modal" class="modal-overlay" onclick="if(event.target===this)closeObjMapModal()" style="display:none">
+      <div class="modal-box prompts-box am-box">
+        <div class="modal-header">
+          <h3>✨ Map objectives to policies</h3>
+          <button class="modal-close" onclick="closeObjMapModal()">✕</button>
+        </div>
+        <p class="am-intro"><b>Step 2 of 2.</b> Paste the <b>agreed objectives</b> from step 1, tick the policies &amp; group standards to map against, then generate a prompt that maps each objective to your statements — in the exact <b>Import DORA Mapping</b> columns, ready to paste into that upload.</p>
+        <label class="am-label">1 · Agreed objectives <span style="font-weight:400;opacity:.7">(paste the step-1 table, or your refined version)</span></label>
+        <textarea id="omap-objectives" class="prompt-text am-article" spellcheck="false" placeholder="Paste the objectives table from step 1 here — DORA Article / Paragraph Reference / Digital Resilience Objective…"></textarea>
+        <label class="am-label">2 · Policies / group standards to map against</label>
+        <div id="omap-docs" class="am-docs"></div>
+        <div class="prompts-actions">
+          <button class="btn btn-primary" onclick="generateObjMapPrompt()">Generate prompt</button>
           <span class="prompt-hint">Generate, copy, run in your LLM, then paste the table into <b>Import DORA Mapping</b>.</span>
         </div>
         <label class="am-label">Prompt</label>
-        <textarea id="am-prompt" class="prompt-text" readonly spellcheck="false"></textarea>
+        <textarea id="omap-prompt" class="prompt-text" readonly spellcheck="false"></textarea>
         <div class="prompts-actions">
-          <button class="btn btn-primary" onclick="copyArticleMapPrompt(this)">⧉ Copy prompt</button>
+          <button class="btn btn-primary" onclick="copyObjMapPrompt(this)">⧉ Copy prompt</button>
         </div>
       </div>
     </div>

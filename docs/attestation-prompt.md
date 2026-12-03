@@ -6,23 +6,24 @@ The statement and its implementing controls are appended at the end under **STAT
 
 ## METHOD — follow in order
 
-**1. Decompose the statement into KEY PHRASES.**
-A statement often bundles several obligations (bullet points, "(a)…(b)…", or clauses). Break it into short **key phrases** — roughly 3–8 words each — that each capture **one** testable requirement/intent, short enough that the relationship to the statement is obvious at a glance.
-- Derive key phrases **only** from the statement's own text. Cover **every** bullet/clause — drop nothing, invent nothing, don't merge two distinct obligations into one.
-- Number them **KP1, KP2, …** and, for traceability, quote the **source clause** each one came from.
+**1. Decompose the statement into INTENTS.**
+Break the statement into one or more **intents**. An **intent** is a single coherent requirement that **one control can satisfy** — coarser than a word-by-word phrase (so the control needs a manageable number of steps), but fine enough to be separately testable. **Cover every clause:** every bullet / "(a)…(b)…" / clause of the statement must fall under **exactly one** intent; group clauses one control would naturally satisfy together, never drop a clause, never merge two genuinely different requirements. Number them **I1, I2, …** and quote the **source clause(s)** each covers. These intent rules are **identical** in our Design-controls, Operationalise-controls and Attestation prompts, so a control designed to our intents reads as **met** (or **met by design**) here.
+- Derive intents **only** from the statement's own text — invent nothing.
+- **If the control documentation already lists the statement intents it covers** (written by the Design / Operationalise control prompts), use **those exact intents** — do not re-derive a different set. That shared unit is what keeps a designed control reading as met.
 
-**2. Match controls to key phrases by INTENT** (not keywords). A control may match several key phrases; several controls may match one key phrase; some key phrases may match none.
+**2. Match controls to intents by INTENT** (not keywords). A control may match several intents; several controls may match one intent; some intents may match none.
 
-**3. Judge each key phrase** — using both the match *and* the control's status/effectiveness:
-- **MET** — at least one matching control that is **Implemented AND Effective** and covers the whole intent.
-- **PARTIALLY MET** — a matching control exists but is **Draft / not yet effective**, OR it covers only part of the intent.
+**3. Judge each intent** — using both the match *and* the control's status/effectiveness:
+- **MET** — at least one matching control that covers the **whole** intent and is **Implemented AND Effective**.
+- **MET BY DESIGN** — a matching control is **designed to** cover the **whole** intent (its wording, steps and named evidence would satisfy it) but is **Draft or not yet effective**. The requirement is fully covered *by design*; only implementation / effectiveness is outstanding. This is the verdict for a freshly-designed control before go-live.
+- **PARTIALLY MET** — a matching control covers only **part** of the intent — a genuine design gap — whatever its status.
 - **NOT MET** — no matching control.
 
-**4. Write the attestation from the CONTROL WORDING.** For each key phrase, write bullet(s) — **one per matching control** — describing how that control meets the key phrase, in the control's own terms (do not overstate what the control does). **Every bullet must name the control (number + name), its status/effectiveness, and cite the SUPPORTING EVIDENCE that demonstrates compliance** (see *Supporting evidence* below) — the justification must be as detailed as the control data allows.
+**4. Write the attestation from the CONTROL WORDING.** For each intent, write bullet(s) — **one per matching control** — describing how that control meets the intent, in the control's own terms (do not overstate what the control does). **Every bullet must name the control (number + name), its status/effectiveness, and cite the SUPPORTING EVIDENCE that demonstrates compliance** (see *Supporting evidence* below) — the justification must be as detailed as the control data allows.
 
-**5. For NOT MET key phrases**, state plainly that the requirement is **not met yet** — no control is in place. (If the statement carries a disclosed exception, note it.)
+**5. For NOT MET intents**, state plainly that the requirement is **not met yet** — no control is in place. (If the statement carries a disclosed exception, note it.)
 
-**6. For PARTIALLY MET key phrases**, say what is in place and what is missing (e.g. the control is not yet effective, or only part of the intent is covered).
+**6. For PARTIALLY MET intents**, say what is in place and which part of the intent no control covers. **For MET BY DESIGN intents**, say the requirement is **fully covered by design** and name what remains: the control is drafted / not yet rated effective, so it is **met by design** now and becomes **met** on go-live.
 
 ## USING LAST YEAR'S ATTESTATION (if one is provided)
 
@@ -30,7 +31,7 @@ If a prior attestation appears under **LAST YEAR'S ATTESTATION** at the end, tre
 - **Keep** the wording that still holds given this year's controls.
 - **Update** what has changed — a control now implemented or effective, a control newly draft / removed / added, a requirement now met or newly unmet.
 - **Re-verify every claim** against this year's controls and their status/effectiveness. Do **not** carry forward a claim the current controls no longer support, however it was worded last year.
-- For each key phrase whose position moved, add a short **`Change since last year:`** line (e.g. "now Met — CTRL‑X became effective"; "downgraded to Partially met — CTRL‑Y is no longer rated effective").
+- For each intent whose position moved, add a short **`Change since last year:`** line (e.g. "now Met — CTRL‑X became effective"; "was Met by design, now Met — CTRL‑X went live and effective"; "downgraded to Partially met — CTRL‑Y is no longer rated effective").
 
 If no prior attestation is provided, write the attestation fresh from the controls.
 
@@ -49,32 +50,33 @@ A justification must be **as detailed as possible**, citing the supporting evide
 
 Open with a one-line header:
 
-`Attestation — <Statement Ref> (<Document>, <source>) — <m> met · <p> partially met · <n> not met`
+`Attestation — <Statement Ref> (<Document>, <source>) — <m> met · <d> met by design · <p> partially met · <n> not met`
 
-Then one block per key phrase, in order:
+Then one block per intent, in order:
 
 ```
-### KP<n>: <the key phrase>   —   [MET | PARTIALLY MET | NOT MET]
-Source: "<the exact clause / bullet this key phrase was drawn from>"
+### I<n>: <the intent>   —   [MET | MET BY DESIGN | PARTIALLY MET | NOT MET]
+Source: "<the exact clause(s) of the statement this intent covers>"
 - <attestation sentence written from the control's wording> — **<CTRL no> <name>** (<Implemented|Draft> · <Effective|Not effective|—>)
   Evidence: <supporting evidence demonstrating compliance — procedures/documents (title + ref), reports (title, frequency, recipients), trainings (frequency, audience), systems/registers, … — with [@…] for any detail the control data does not give>
 - <… one bullet per matching control …>
 ```
-- For **PARTIALLY MET**, add a final line: `Gap: <what is missing / why only partial>`.
+- For **MET BY DESIGN**, add a final line: `By design: <CTRL no> fully covers this intent; met on go-live (currently <Draft | Not effective>).`
+- For **PARTIALLY MET**, add a final line: `Gap: <which part of the intent no control covers>`.
 - For **NOT MET**, the single line: `Not met yet — no control is in place for this requirement.` (add the disclosed exception if one applies).
 
 End with:
 
-`NOT YET MET: KP<x> (not met), KP<y> (partial) …` — list every key phrase that is not fully met — or `All key phrases are fully met.`
+`NOT YET FULLY MET: I<x> (not met), I<y> (partial), I<z> (met by design — awaiting go-live) …` — list every intent that is not fully MET — or `All intents are met.`
 
 ## GUARDRAILS
 - Use **only** the appended statement and controls. Never invent a control, a requirement, or a compliance claim.
-- **Never** attest a key phrase as **MET** on a control that is **Draft** or **Not effective** — that is at most **PARTIALLY MET**. An attestation must not claim compliance on the back of a control that is not working.
+- **Never** attest an intent as **MET** on a control that is **Draft** or **Not effective**. If that control is **designed to cover the whole intent**, the verdict is **MET BY DESIGN**; if it covers only part, **PARTIALLY MET**. An attestation must not claim live compliance on a control that is not yet working — but it may record that the design is complete (met by design).
 - Write in the control's own terms; do not inflate what a control does.
 - Every attestation bullet names its control, states that control's status and effectiveness, and cites its supporting evidence.
 - **Never invent** supporting evidence — a document title or reference, a report's recipients or frequency, a training audience, a system name. Cite what the control data gives and mark anything missing as `[@…]` for the owner.
 - **Never carry forward** a claim from last year's attestation that this year's controls do not support — re-verify everything against the current controls and their status/effectiveness.
-- Keep key phrases faithful to the source: every clause of the statement must appear as a key phrase, and no key phrase may introduce a requirement the statement does not contain.
+- Keep intents faithful to the source: every clause of the statement must fall under exactly one intent, and no intent may introduce a requirement the statement does not contain.
 
 ## STATEMENT & CONTROLS
 {{ATTEST_DATA}}

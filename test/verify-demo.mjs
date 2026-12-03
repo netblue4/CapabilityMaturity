@@ -260,8 +260,10 @@ const att = await page.evaluate(async () => {
   closeAttestModal();
   return {
     radios: radios.length,
-    method: /Decompose the statement into KEY PHRASES/.test(out),
-    verdicts: /MET \| PARTIALLY MET \| NOT MET/.test(out),
+    method: /Decompose the statement into INTENTS/.test(out),
+    verdicts: /MET \| MET BY DESIGN \| PARTIALLY MET \| NOT MET/.test(out),
+    metByDesign: /MET BY DESIGN/.test(out),
+    sharedUnit: /Design-controls, Operationalise-controls and Attestation/.test(out),
     stmt: /## STATEMENT TO ATTEST/.test(out),
     ctrls: /## IMPLEMENTING CONTROLS/.test(out),
     eff: /Status: .* · Effectiveness:/.test(out),
@@ -272,7 +274,8 @@ const att = await page.evaluate(async () => {
   };
 });
 assert(att.radios > 0, `Attestation: statement picker populated (${att.radios})`);
-assert(att.method && att.verdicts, 'Attestation: prompt carries the key-phrase method + Met/Partially/Not-met verdicts');
+assert(att.method && att.verdicts, 'Attestation: prompt carries the intent method + Met / Met-by-design / Partially / Not-met verdicts');
+assert(att.metByDesign && att.sharedUnit, 'Attestation: carries the MET BY DESIGN verdict + the shared statement-intent unit (aligned with the Design/Operationalise prompts)');
 assert(att.stmt && att.ctrls && att.eff && att.freq, 'Attestation: appends the selected statement + its controls with status, effectiveness & frequency');
 assert(att.evidence, 'Attestation: prompt requires supporting evidence (procedures/reports/trainings/systems) with a per-bullet Evidence line');
 assert(att.prior, 'Attestation: pasted prior-year attestation is carried into the prompt (reuse & update method present)');
@@ -454,6 +457,8 @@ assert(/Grouping is encouraged/.test(sd.prompt) && /Covers statements/.test(sd.p
 assert(/DOCUMENT A — THE CONTROL/.test(sd.prompt) && /DOCUMENT B — THE CSA TEST/.test(sd.prompt), 'Design controls: two documents (the control + the separate CSA test)');
 assert(/STEP 1 — Reason & propose/.test(sd.prompt) && /STEP 2 — Build \(only after the user confirms\)/.test(sd.prompt), 'Design controls: two-step dialogue (propose → confirm → build)');
 assert(/\[@snake_case_description\]/.test(sd.prompt) && /Never invent/.test(sd.prompt), 'Design controls: placeholder convention [@…] for unknowns, never invented');
+assert(/THE SHARED UNIT — STATEMENT INTENTS/.test(sd.prompt) && /Design-controls, Operationalise-controls and Attestation/.test(sd.prompt), 'Design controls: shared statement-intent unit (aligned with Operationalise + Attestation)');
+assert(/COVERAGE CHECK \(every INTENT fully assured by a step — this is the attestation map\)/.test(sd.prompt) && /MET BY DESIGN/.test(sd.prompt), 'Design controls: coverage check is per-intent and maps to the attestation (MET / MET BY DESIGN)');
 assert(/control type/.test(cd.prompt) && /Dashboard Monitoring/.test(cd.prompt) && /Reconciliation/.test(cd.prompt), 'Operationalise: Control Name carries the control type (4-eye, reconciliation, dashboard monitoring…)');
 assert(/split by performer \/ tool \/ frequency|Split by performer \/ tool \/ frequency/.test(cd.prompt), 'Operationalise: splits broad controls into granular ones');
 assert(/gate IS the control/.test(cd.prompt) && /Pair it with a Detective review control/.test(cd.prompt), 'Operationalise: automated preventive = gate is the control + a Detective review');
@@ -465,6 +470,8 @@ assert(/WORKED EXAMPLE/.test(cd.prompt) && /Daily P1\/P2 incident dashboard revi
 assert(/WORKED EXAMPLE 2 — a REAL before → after/.test(cd.prompt) && /BEFORE — the control as the owner wrote it/.test(cd.prompt) && /AFTER — the two documents/.test(cd.prompt) && /WHAT CHANGED/.test(cd.prompt), 'Operationalise: real before→after worked example (effectiveness-oversight control) with the transformation spelled out');
 assert(/SUMMARY TABLE/.test(cd.prompt) && /Control No \| Control Name \| Type \| Nature \| Key\? \| Owner \| Frequency \| Evidence location \| CSA Test Method \| CT Sample Size \| Objective/.test(cd.prompt), 'Operationalise: summary table incl. Evidence location + CSA Test Method');
 assert(/WHAT IT MUST ASSURE \(from the statements\)/.test(cd.prompt) && /COVERAGE CHECK/.test(cd.prompt), 'Operationalise: derivation trace walks statements → coverage check');
+assert(/THE SHARED UNIT — STATEMENT INTENTS/.test(cd.prompt) && /Design-controls, Operationalise-controls and Attestation/.test(cd.prompt), 'Operationalise: shared statement-intent unit (aligned with Design + Attestation)');
+assert(/COVERAGE CHECK \(every INTENT fully assured by a step — this is the attestation map\)/.test(cd.prompt) && /attests \*\*MET\*\* once the control is live and effective/.test(cd.prompt) && /MET BY DESIGN/.test(cd.prompt), 'Operationalise: coverage check is per-intent and maps to the attestation (MET / MET BY DESIGN)');
 assert(/HOW THIS PROMPT WORKS — two steps/.test(cd.prompt) && /STEP 1 — Reason & propose/.test(cd.prompt) && /STEP 2 — Build/.test(cd.prompt), 'Operationalise: runs as a two-step dialogue (reason & propose, then build)');
 assert(/PROPOSED CONTROL SET/.test(cd.prompt) && /STOP and ask/.test(cd.prompt), 'Operationalise: Step 1 proposes the control set, then stops for confirmation');
 assert(/THE DERIVATION/.test(cd.prompt) && /Separate the process from the control/.test(cd.prompt), 'Operationalise: explainable derivation separates process from the control');

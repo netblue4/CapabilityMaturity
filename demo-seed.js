@@ -56,6 +56,12 @@
     await feed('dora-soa-file-input', file);
     await waitVisible('dora-soa-review'); saveDoraSoaImport();
   }
+  // Import the statement intents (DORA-scoped; the shared unit for the prompts).
+  async function importIntents(id, file) {
+    openAssessmentForm(id); showView('statement-intents-import'); initStatementIntentsImport();
+    await feed('si-file-input', file);
+    await waitVisible('si-review'); saveStatementIntentsImport();
+  }
 
   // Import all sources into one assessment, via the real wizards. The policy
   // statements, risks and controls (the single control framework) are shared;
@@ -69,6 +75,7 @@
     await importPolicy(id, 'demo-policy.csv');
     await importMapping(id, 'demo-dora.csv');
     await importSoa(id, 'demo-soa.csv');
+    await importIntents(id, 'demo-intents.csv');
     // ── MiCA lens ── SOA + policy (by Service) + mapping
     if (typeof activeLens !== 'undefined') {
       activeLens = 'mica';

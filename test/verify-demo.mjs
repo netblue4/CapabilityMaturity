@@ -475,6 +475,47 @@ assert(/COVERAGE CHECK \(every INTENT fully assured by a step — this is the at
 assert(/HOW THIS PROMPT WORKS — two steps/.test(cd.prompt) && /STEP 1 — Reason & propose/.test(cd.prompt) && /STEP 2 — Build/.test(cd.prompt), 'Operationalise: runs as a two-step dialogue (reason & propose, then build)');
 assert(/PROPOSED CONTROL SET/.test(cd.prompt) && /STOP and ask/.test(cd.prompt), 'Operationalise: Step 1 proposes the control set, then stops for confirmation');
 assert(/THE DERIVATION/.test(cd.prompt) && /Separate the process from the control/.test(cd.prompt), 'Operationalise: explainable derivation separates process from the control');
+
+// ── Statement intents: authored once, stored, and read by all three prompts ──
+const si = await page.evaluate(() => {
+  const a = db.assessments.find(x => x.id === 'demo');
+  const stored = a.statementIntents || [];
+  const lp01 = (typeof statementIntentsFor === 'function') ? statementIntentsFor(a, 'asset_mgmt', 'LP-01 PS01') : [];
+  // Authoring prompt (Decompose statements into intents)
+  setPromptContext(a, 'dora');
+  openIntentsModal();
+  const stmtCbs = [...document.querySelectorAll('#si-stmts .si-stmt-cb')];
+  generateIntentsPrompt(); const nudge = document.getElementById('si-prompt').value;
+  stmtCbs[0].checked = true; generateIntentsPrompt();
+  const authPrompt = document.getElementById('si-prompt').value;
+  closeIntentsModal();
+  // Consumption: attestation for a statement that has stored intents carries them
+  openAttestModal();
+  const radios = [...document.querySelectorAll('#att-stmts .att-stmt-rb')];
+  const r = radios.find(rb => /LP-01 PS01/.test(rb.closest('label')?.textContent || '')) || radios[0];
+  if (r) r.checked = true;
+  generateAttestPrompt();
+  const attOut = document.getElementById('att-prompt').value;
+  closeAttestModal();
+  return {
+    storedCount: stored.length,
+    storedMatched: stored.length > 0 && stored.every(e => !!e.capId),
+    lp01Count: lp01.length, lp01First: lp01[0] && lp01[0].intent, lp01Numbered: lp01.map(x => x.n).join(','),
+    nudge, authFilled: !/\{\{INTENTS_DATA\}\}/.test(authPrompt) && /## STATEMENT:/.test(authPrompt),
+    authCols: /Statement Ref\tIntent\tSource/.test(authPrompt),
+    importView: !!document.getElementById('view-statement-intents-import') && !!document.getElementById('si-file-input'),
+    dlFn: typeof window.downloadStatementIntentsCsv === 'function',
+    launcher: typeof window.pcIntents === 'function',
+    attHasIntents: /STATEMENT INTENTS/.test(attOut) && /I1 /.test(attOut),
+  };
+});
+assert(si.storedCount >= 13 && si.storedMatched, `Statement intents: imported, stored on the assessment and matched to statements (${si.storedCount})`);
+assert(si.lp01Count === 2 && si.lp01Numbered === '1,2' && /inventory/i.test(si.lp01First || ''), `Statement intents: statementIntentsFor returns a statement's intents, ordered (LP-01 PS01 → ${si.lp01Count})`);
+assert(/tick one or more statements/i.test(si.nudge) && si.authFilled && si.authCols, 'Decompose-intents prompt: filled + outputs the Statement Ref / Intent / Source table');
+assert(si.importView && si.dlFn && si.launcher, 'Statement intents: import wizard view + download function + console launcher present');
+assert(si.attHasIntents, 'Statement intents: the attestation prompt reads the stored intents (STATEMENT INTENTS + I1 …)');
+assert(/STATEMENT INTENTS/.test(cd.prompt), 'Statement intents: Operationalise prompt carries the stored STATEMENT INTENTS section');
+assert(/STATEMENT INTENTS/.test(sd.prompt), 'Statement intents: Design-controls prompt carries the stored STATEMENT INTENTS section');
 assert(/named evidence artefact/i.test(cd.prompt) && /name is the join key/i.test(cd.prompt), 'Operationalise: named evidence is the join key (step → evidence → test)');
 assert(/Test Sample Size/.test(cd.prompt) && /Standard size; Automated = 1/.test(cd.prompt), 'Operationalise: CSA test sampling from the tables (automated = 1)');
 assert(/Key control\?/.test(cd.prompt) && /secondary\/compensating/.test(cd.prompt), 'Operationalise: key vs non-key (secondary/compensating) classification');

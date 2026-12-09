@@ -35,7 +35,7 @@ const PROMPT_KINDS = [
 ];
 // Static prompt texts held as repo files (kept out of JS so their backticks / paths /
 // angle-brackets need no escaping), loaded once and cached.
-let _csaText = '', _ratText = '', _cdText = '', _attText = '', _sdText = '';
+let _csaText = '', _ratText = '', _cdText = '', _attText = '', _sdText = '', _siText = '';
 function _loadFileText(url, set, cb) {
   try { fetch(url).then(r => r.ok ? r.text() : '').then(t => { if (t) set(t); if (cb) cb(); }).catch(() => {}); } catch (e) {}
 }
@@ -44,7 +44,8 @@ function _loadRatText(cb) { if (_ratText) { if (cb) cb(); return; } _loadFileTex
 function _loadCdText(cb) { if (_cdText) { if (cb) cb(); return; } _loadFileText('docs/control-coverage-prompt.md', t => { _cdText = t; }, cb); }
 function _loadAttText(cb) { if (_attText) { if (cb) cb(); return; } _loadFileText('docs/attestation-prompt.md', t => { _attText = t; }, cb); }
 function _loadSdText(cb) { if (_sdText) { if (cb) cb(); return; } _loadFileText('docs/control-design-prompt.md', t => { _sdText = t; }, cb); }
-if (typeof fetch === 'function') { _loadCsaText(); _loadRatText(); _loadCdText(); _loadAttText(); _loadSdText(); }
+function _loadSiText(cb) { if (_siText) { if (cb) cb(); return; } _loadFileText('docs/statement-intents-prompt.md', t => { _siText = t; }, cb); }
+if (typeof fetch === 'function') { _loadCsaText(); _loadRatText(); _loadCdText(); _loadAttText(); _loadSdText(); _loadSiText(); }
 
 // The "CONTROLS TO PROCESS" block for option 4 — the selected risk's distinct
 // controls (Control No, Name, Status, Frequency, Description, Owner).
@@ -646,6 +647,7 @@ function _cdAllControls() {
       const sk = ftNorm(pr.statementRef) || ftNorm(pr.statementHeader);
       if (!sk || c.stmts.has(sk)) return;
       c.stmts.set(sk, {
+        capId: pr.capId,
         ref: (pr.statementRef || '').trim(),
         header: (pr.statementHeader || '').trim(),
         detail: (pr.statementDetail || '').trim(),
@@ -671,6 +673,22 @@ function _cdDocControls() {
   byDoc.forEach(g => g.ctrls.sort((a, b) => (a.no || a.name).localeCompare(b.no || b.name)));
   return [...byDoc.values()].sort((a, b) => a.type.localeCompare(b.type) || a.document.localeCompare(b.document));
 }
+// Stored statement intents (the shared unit, authored once via Import Statement
+// Intents) for one statement, and a formatted section for the prompts to build/
+// attest against. When none are stored, the prompt is told to derive them.
+function _storedIntents(capId, ref) {
+  const fn = (typeof window !== 'undefined' && window.statementIntentsFor) ? window.statementIntentsFor : null;
+  return fn ? fn(_amA, capId, ref) : [];
+}
+function _intentsSection(items) {
+  const parts = (items || []).map(it => {
+    const ints = _storedIntents(it.capId, it.ref);
+    if (!ints.length) return `- ${it.ref || '(statement)'}: (no stored intents yet — decompose this statement with the "Decompose statements into intents" prompt and upload them; if absent, derive intents here with the shared rules)`;
+    return `- ${it.ref || '(statement)'}:\n` + ints.map(x => `    - I${x.n} ${x.intent}${x.source ? ` — source: ${x.source}` : ''}`).join('\n');
+  });
+  const any = (items || []).some(it => _storedIntents(it.capId, it.ref).length);
+  return `STATEMENT INTENTS — the shared unit${any ? ' (authored once and stored)' : ''}; use THESE exact intents, do not re-derive:\n${parts.join('\n')}`;
+}
 function _cdControlBlock(c) {
   const label = (c.no ? c.no + ' — ' : '') + c.name;
   const cols = ['Statement Ref', 'Statement Header', 'Statement Detail', 'Document'];
@@ -689,7 +707,9 @@ ${c.desc || '(no description provided in the risk-data upload)'}
 Statements this control is mapped to (${rows.length}, across all documents):
 ${head}
 ${sep}
-${body}`;
+${body}
+
+${_intentsSection(rows.map(r => ({ capId: r.capId, ref: r.ref })))}`;
 }
 function openCtrlDescModal() {
   const m = document.getElementById('ctrl-desc-modal');
@@ -747,7 +767,9 @@ Statement Header: ${s.header || '(none)'}
 Statement text (may contain multiple obligations):
 ${s.detail || '(no statement detail provided)'}
 
-Existing controls mapped (context only — do not rewrite): ${(s.controls || []).length ? '\n' + existing : existing}`;
+Existing controls mapped (context only — do not rewrite): ${(s.controls || []).length ? '\n' + existing : existing}
+
+${_intentsSection([{ capId: s.capId, ref: s.ref }])}`;
 }
 function openCtrlDesignModal() {
   const m = document.getElementById('ctrl-design-modal');
@@ -791,6 +813,60 @@ function copyCtrlDesignPrompt(btn) {
   } else { ta.select(); try { document.execCommand('copy'); done(true); } catch (e) { done(false); } }
 }
 function closeCtrlDesignModal() { const m = document.getElementById('ctrl-design-modal'); if (m) m.style.display = 'none'; }
+
+// ── Decompose statements into intents — authors the shared intent unit, once ──
+// Pick statements → the prompt breaks each into its intents (the unit the
+// Operationalise / Design / Attestation prompts all read). Output pastes into the
+// Import Statement Intents upload, so the intents are stored once, like objectives.
+function _siStatementBlock(s) {
+  return `## STATEMENT: ${(s.ref ? s.ref + ' — ' : '') + (s.header || '(no header)')}
+Document: ${s.document} (${s.source}) · Capability: ${s.capName}
+Statement Ref: ${s.ref || '(none)'}
+Statement text (break this into intents):
+${s.detail || '(no statement detail provided)'}`;
+}
+function openIntentsModal() {
+  const m = document.getElementById('intents-modal');
+  if (!m || !_amA) return;
+  const esc = (typeof escHtml === 'function') ? escHtml : (x => String(x == null ? '' : x));
+  const stmts = _attStatements();
+  const host = document.getElementById('si-stmts');
+  if (host) {
+    if (!stmts.length) host.innerHTML = '<p class="policy-no-data" style="margin:.3rem 0">No policy / group-standard statements in this assessment yet.</p>';
+    else {
+      const byDoc = new Map();
+      stmts.forEach(s => { const g = byDoc.get(s.document) || { type: s.source, list: [] }; g.list.push(s); byDoc.set(s.document, g); });
+      const byType = {};
+      [...byDoc.entries()].forEach(([doc, g]) => { (byType[g.type] = byType[g.type] || []).push([doc, g.list]); });
+      host.innerHTML = Object.keys(byType).sort().map(type =>
+        `<div class="am-doc-group"><div class="am-doc-type">${esc(type)}</div>${byType[type].sort((a, b) => a[0].localeCompare(b[0])).map(([doc, list]) =>
+          `<details class="cd-doc-det"><summary class="cd-doc-sum">${esc(doc)} <span class="am-doc-n">(${list.length} statement${list.length === 1 ? '' : 's'})</span></summary>${list.map(s =>
+            `<label class="am-doc cd-ctrl"><input type="checkbox" class="si-stmt-cb" value="${esc(s.key)}"> ${esc((s.ref ? s.ref + ' — ' : '') + s.header)}</label>`).join('')}</details>`).join('')}</div>`).join('');
+    }
+  }
+  const out = document.getElementById('si-prompt'); if (out) out.value = '';
+  m.style.display = 'flex';
+}
+function generateIntentsPrompt() {
+  const out = document.getElementById('si-prompt'); if (!out) return;
+  const keys = [...document.querySelectorAll('#si-stmts .si-stmt-cb:checked')].map(c => c.value);
+  if (!keys.length) { out.value = '⚠ Expand a policy / group standard and tick one or more statements to decompose into intents.'; return; }
+  if (!_siText) { out.value = '⚠ Prompt template still loading — try again in a moment.'; _loadSiText(); return; }
+  const all = _attStatements();
+  const stmts = keys.map(k => all.find(x => x.key === k)).filter(Boolean)
+    .sort((a, b) => (a.document + (a.ref || a.header)).localeCompare(b.document + (b.ref || b.header)));
+  if (!stmts.length) { out.value = '⚠ The selected statement(s) are no longer in the data — reopen the popup.'; return; }
+  const blocks = stmts.map(_siStatementBlock).join('\n\n');
+  out.value = _siText.replace('{{INTENTS_DATA}}', blocks);
+}
+function copyIntentsPrompt(btn) {
+  const ta = document.getElementById('si-prompt'); if (!ta || !ta.value) return;
+  const done = ok => { const o = btn.textContent; btn.textContent = ok ? 'Copied ✓' : 'Copy failed'; setTimeout(() => { btn.textContent = o; }, 1500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(() => done(true)).catch(() => { ta.select(); done(false); });
+  } else { ta.select(); try { document.execCommand('copy'); done(true); } catch (e) { done(false); } }
+}
+function closeIntentsModal() { const m = document.getElementById('intents-modal'); if (m) m.style.display = 'none'; }
 
 // ── Attestation prompt — one policy / group-standard statement + its controls ──
 // Each statement (deduped by capId||ref) with the controls mapped to it, carrying
@@ -853,8 +929,10 @@ ${s.detail || '(no statement detail provided)'}
 Statement owner: ${s.owner || '(not given)'}
 Disclosed exception: ${s.exception || 'None'}
 
+${_intentsSection([{ capId: s.capId, ref: s.ref }])}
+
 ## IMPLEMENTING CONTROLS (${(s.controls || []).length})
-${(s.controls || []).length ? ctrls : 'No implementing controls are mapped to this statement — judge every key phrase NOT MET (unless the disclosed exception above applies).'}`;
+${(s.controls || []).length ? ctrls : 'No implementing controls are mapped to this statement — judge every intent NOT MET (unless the disclosed exception above applies).'}`;
 }
 function openAttestModal() {
   const m = document.getElementById('attest-modal');
@@ -940,4 +1018,8 @@ if (typeof window !== 'undefined') {
   window.generateCtrlDesignPrompt = generateCtrlDesignPrompt;
   window.copyCtrlDesignPrompt = copyCtrlDesignPrompt;
   window.closeCtrlDesignModal = closeCtrlDesignModal;
+  window.openIntentsModal = openIntentsModal;
+  window.generateIntentsPrompt = generateIntentsPrompt;
+  window.copyIntentsPrompt = copyIntentsPrompt;
+  window.closeIntentsModal = closeIntentsModal;
 }

@@ -327,6 +327,28 @@
       </div>
     </div>
 
+    <!-- Decompose statements into intents (authors the shared intent unit) -->
+    <div id="intents-modal" class="modal-overlay" onclick="if(event.target===this)closeIntentsModal()" style="display:none">
+      <div class="modal-box prompts-box am-box">
+        <div class="modal-header">
+          <h3>✨ Decompose statements into intents</h3>
+          <button class="modal-close" onclick="closeIntentsModal()">✕</button>
+        </div>
+        <p class="am-intro">Author the <b>statement intents</b> once — the shared unit the Operationalise, Design-controls and Attestation prompts all read, so they stop re-deriving different intents each run (intents are to a statement what DORA objectives are to an article). <b>Expand a policy / group standard</b> below and <b>tick the statements</b> to decompose. The prompt breaks each into its intents (one coherent requirement per intent, every clause covered) and outputs a <code>Statement Ref · Intent · Source</code> table. Run it, refine with the LLM, then paste into <b>Import Statement Intents</b> to store them.</p>
+        <label class="am-label">1 · Policies / group standards — expand &amp; tick the statements to decompose</label>
+        <div id="si-stmts" class="am-docs"></div>
+        <div class="prompts-actions">
+          <button class="btn btn-primary" onclick="generateIntentsPrompt()">Generate prompt</button>
+          <span class="prompt-hint">Generate, copy, run in your LLM to get the intents table — then paste it into <b>Import Statement Intents</b>.</span>
+        </div>
+        <label class="am-label">Prompt</label>
+        <textarea id="si-prompt" class="prompt-text" readonly spellcheck="false"></textarea>
+        <div class="prompts-actions">
+          <button class="btn btn-primary" onclick="copyIntentsPrompt(this)">⧉ Copy prompt</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Attestation statement generator -->
     <div id="attest-modal" class="modal-overlay" onclick="if(event.target===this)closeAttestModal()" style="display:none">
       <div class="modal-box prompts-box am-box">
@@ -593,6 +615,40 @@
       </div>
     </section>
 
+    <section id="view-statement-intents-import" class="view">
+      <div class="section-header">
+        <button class="btn btn-ghost" onclick="showView('assessment')">← Back</button>
+        <h2>Import Statement Intents</h2>
+      </div>
+
+      <!-- Step 1: Upload -->
+      <div id="si-upload" class="card rk-section">
+        <h3 class="rk-step-title">Step 1 — Upload the Statement Intents CSV</h3>
+        <p class="rk-step-desc">Upload the <strong>intents</strong> that decompose your policy / group-standard statements — <strong>one row per intent</strong>. Columns: <code>Statement Ref, Intent, Source</code>. An <strong>intent</strong> is a single coherent requirement of a statement that one control can satisfy; every clause of a statement should fall under exactly one intent. Generate them with the <strong>“Decompose statements into intents”</strong> prompt, then paste into a CSV and upload here. These stored intents are the single source the Operationalise, Design-controls and Attestation prompts read. The easiest way to edit them is to <strong>download the current intents</strong>, change them, and re-upload to replace.</p>
+        <div class="rk-upload-row">
+          <label class="btn btn-primary rk-file-label">
+            Choose CSV file
+            <input type="file" id="si-file-input" accept=".csv,.txt" style="display:none" onchange="handleStatementIntentsFile(this)" />
+          </label>
+          <button class="btn btn-outline" onclick="downloadStatementIntentsCsv()">⬇ Download current intents (CSV)</button>
+          <span id="si-upload-info" class="rk-upload-info"></span>
+        </div>
+      </div>
+
+      <!-- Step 2: Review & save -->
+      <div id="si-review" class="card rk-section" style="display:none">
+        <h3 class="rk-step-title">Step 2 — Review intents &amp; save</h3>
+        <p id="si-review-count" class="rk-step-desc"></p>
+        <div id="si-review-wrap"></div>
+        <div class="rk-save-row">
+          <label class="rk-save-lbl">Save to</label>
+          <span id="si-assessment-name" class="rk-save-lbl" style="font-weight:600;font-style:normal"></span>
+          <button class="btn btn-primary" onclick="saveStatementIntentsImport()">Save to Assessment</button>
+          <button class="btn btn-ghost" onclick="showView('assessment')">Cancel</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Ratings Modal -->
     <div id="ratings-modal" class="modal-overlay" onclick="closeRatingsModal(event)" style="display:none">
       <div class="modal-box">
@@ -634,6 +690,7 @@
   <script src="policy-import.js"></script>
   <script src="dora-import.js"></script>
   <script src="dora-soa-import.js"></script>
+  <script src="intents-import.js"></script>
   <script src="evidence-report.js"></script>
   <script src="prompts.js"></script>
   <script src="cbi-data.js"></script>

@@ -3219,6 +3219,14 @@ col.gp-c-cap { width: 12%; } col.gp-c-doc { width: 20%; } col.gp-c-track { width
 .ev-soa-tbl tbody tr:last-child td { border-bottom: none; }
 .soa-ref { font-weight: 600; }
 .soa-ch { color: var(--text-muted); }
+.si-tbl td { vertical-align: top; }
+.si-ref { white-space: nowrap; font-family: var(--font-mono); }
+.si-ref .si-hdr { font-family: var(--font-body); color: var(--text-muted); font-weight: 400; white-space: normal; }
+.si-intent-list { margin: 0; padding-left: 1.1rem; }
+.si-intent-list li { margin: .1rem 0; }
+.si-src { color: var(--text-muted); font-style: italic; }
+.si-row-orphan { background: var(--bg-subtle, rgba(220,80,80,.06)); }
+.si-miss { margin: .6rem 0 0; font-size: .85rem; color: var(--text-muted); }
 .soa-why { color: var(--text-muted); }
 .soa-row-app td { background: color-mix(in srgb, var(--clr-success) 8%, transparent); }
 .soa-row-app .soa-ref { border-left: 3px solid var(--clr-success); padding-left: .45rem; }

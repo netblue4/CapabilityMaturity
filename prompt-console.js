@@ -31,6 +31,7 @@ function _pcLaunch(fn, forceDora) {
 function pcRiskPrompts() { _pcLaunch(window.openPromptsModal, false); }
 function pcArticleObj() { _pcLaunch(window.openArticleObjModal, true); }
 function pcObjMap() { _pcLaunch(window.openObjMapModal, true); }
+function pcIntents() { _pcLaunch(window.openIntentsModal, true); }
 function pcLinkControls() { _pcLaunch(window.openLinkCtrlModal, true); }
 function pcOperationalise() { _pcLaunch(window.openCtrlDescModal, true); }
 function pcCtrlDesign() { _pcLaunch(window.openCtrlDesignModal, true); }
@@ -60,10 +61,11 @@ function renderPromptIndex() {
     <div class="pc-group"><div class="pc-group-hd">DORA authoring (traceability)</div>
       ${card('✨ Create objectives from a DORA article', 'Step 1: paste a new DORA article/RTS → a clean set of digital-resilience objectives (one obligation each). Refine them with the LLM.', 'pcArticleObj()')}
       ${card('✨ Map objectives to policies', 'Step 2: paste the agreed objectives + tick documents → each objective mapped to your statements in the Import DORA Mapping columns.', 'pcObjMap()')}
+      ${card('✨ Decompose statements into intents', 'Author the shared intent unit once: tick statements → break each into its intents (one requirement each, every clause covered). Paste into Import Statement Intents so every control/attestation prompt reads the same intents.', 'pcIntents()')}
       ${card('✨ Link controls', 'Pick risks + policies/standards → map your controls to statements by intent.', 'pcLinkControls()')}
       ${card('✨ Operationalise controls', 'Expand a policy/standard, tick controls → reason through the rewrite, then build operational control(s) + control test(s) to the CSA standard.', 'pcOperationalise()', '', 'showControlGuideModal()')}
       ${card('✨ Design controls for statements', 'Onboarding a new policy/standard with no risk or control yet: tick one or more statements → propose a control set (grouping allowed), confirm, then build operational control(s) + control test(s) to the CSA standard.', 'pcCtrlDesign()', '', 'showControlGuideModal()')}
-      ${card('✍️ Write an attestation statement', 'Pick one policy/standard statement → break it into key phrases, match the implementing controls by intent, and write the attestation (Met / Partially met / Not met, reflecting control effectiveness).', 'pcAttest()')}
+      ${card('✍️ Write an attestation statement', 'Pick one policy/standard statement → break it into intents, match the implementing controls, and write the attestation (Met / Met by design / Partially / Not met, reflecting control effectiveness).', 'pcAttest()')}
     </div>
     <div class="pc-group"><div class="pc-group-hd">CBI self-assessment</div>
       ${card('📝 CBI evidence-pack generator', 'Map CBI Section-4 questions to your DORA objectives, then generate the Strengths / Weaknesses / maturity table for Excel.', 'pcCbi()', 'Has its own assessment picker.')}
@@ -77,6 +79,7 @@ if (typeof window !== 'undefined') {
   window.pcRiskPrompts = pcRiskPrompts;
   window.pcArticleObj = pcArticleObj;
   window.pcObjMap = pcObjMap;
+  window.pcIntents = pcIntents;
   window.pcLinkControls = pcLinkControls;
   window.pcOperationalise = pcOperationalise;
   window.pcCtrlDesign = pcCtrlDesign;

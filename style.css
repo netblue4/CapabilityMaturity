@@ -3736,6 +3736,13 @@ col.gp-c-cap { width: 12%; } col.gp-c-doc { width: 20%; } col.gp-c-track { width
 .pgsa-head { padding: .25rem .75rem 0; font-size: .8rem; font-weight: 600; color: var(--text-muted); }
 .pgsa-row { align-items: start; padding: .6rem .75rem; border-radius: 12px; background: var(--bg2); }
 .pgsa-row.pgsa-newdoc { margin-top: .35rem; }
+.pgsa-intents { grid-column: 1 / -1; margin: .1rem 0 0; padding: .4rem .6rem; border-radius: 8px; background: var(--bg-subtle, rgba(127,127,127,.06)); font-size: .85rem; }
+.pgsa-intents-lbl { display: block; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-bottom: .2rem; }
+.pgsa-intent-list { margin: 0; padding-left: 1.3rem; }
+.pgsa-intent-list li { margin: .12rem 0; }
+.pgsa-intent-list .bd-code { margin-right: .2rem; }
+.pgsa-intent-src { color: var(--text-muted); font-style: italic; }
+.pgsa-intents-none { color: var(--text-muted); font-style: italic; }
 .pgsa-row.has-detail { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .pgsa-doc { padding-top: .85rem; font-size: .9rem; font-weight: 500; }
 .pgsa-srccell { padding-top: .85rem; }

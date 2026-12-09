@@ -9,7 +9,7 @@ The statement and its implementing controls are appended at the end under **STAT
 **1. Decompose the statement into INTENTS.**
 Break the statement into one or more **intents**. An **intent** is a single coherent requirement that **one control can satisfy** — coarser than a word-by-word phrase (so the control needs a manageable number of steps), but fine enough to be separately testable. **Cover every clause:** every bullet / "(a)…(b)…" / clause of the statement must fall under **exactly one** intent; group clauses one control would naturally satisfy together, never drop a clause, never merge two genuinely different requirements. Number them **I1, I2, …** and quote the **source clause(s)** each covers. These intent rules are **identical** in our Design-controls, Operationalise-controls and Attestation prompts, so a control designed to our intents reads as **met** (or **met by design**) here.
 - Derive intents **only** from the statement's own text — invent nothing.
-- **If the control documentation already lists the statement intents it covers** (written by the Design / Operationalise control prompts), use **those exact intents** — do not re-derive a different set. That shared unit is what keeps a designed control reading as met.
+- **If the statement's intents are provided below** (the stored STATEMENT INTENTS, authored once via Import Statement Intents), **use those exact intents, numbered as given** — do not re-derive a different set. Derive intents yourself only when none are provided. Using the stored intents is what keeps a designed control reading as met here.
 
 **2. Match controls to intents by INTENT** (not keywords). A control may match several intents; several controls may match one intent; some intents may match none.
 

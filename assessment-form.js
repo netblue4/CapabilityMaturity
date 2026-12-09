@@ -187,6 +187,10 @@ function buildCapabilityFields() {
           <button type="button" class="btn btn-outline" onclick="setImportLens('${key}');showView('dora-import');initDoraImport()">📥 Import ${f.label} Mapping</button>
           <span id="imp-map-${key}" class="import-data-summary">No ${f.label} mapping uploaded</span>
         </div>
+        ${key === 'dora' ? `<div class="import-btn-item">
+          <button type="button" class="btn btn-outline" onclick="setImportLens('dora');showView('statement-intents-import');initStatementIntentsImport()">📥 Import Statement Intents</button>
+          <span id="imp-intents-dora" class="import-data-summary">No statement intents uploaded</span>
+        </div>` : ''}
       </div>
       <p class="lens-import-note">Policy Data groups by <b>${dim}</b>; Mapping links its objectives to the policy statements.</p>
     </div>`;

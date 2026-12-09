@@ -1,0 +1,16 @@
+Statement Ref,Intent,Source
+LP-01 PS01,Maintain a complete inventory of ICT assets,ICT asset inventory maintained
+LP-01 PS01,Keep each inventory record current and reviewed,ICT asset inventory maintained
+LP-01 PS02,Assign a named owner to every ICT asset,Asset ownership assigned
+GS-01 SR01,Define configuration baselines for in-scope assets,Configuration baselines defined
+GS-01 SR01,Review configuration baselines on a defined cycle,Configuration baselines defined
+LP-02 PS01,Risk-assess every change before deployment,Changes risk-assessed before deployment
+LP-02 PS02,Define and apply an emergency change process,Emergency change process defined
+LP-03 PS01,Classify every incident by severity against defined criteria,Incidents classified by severity
+GS-02 SR01,Define and apply major-incident escalation,Major incident escalation defined
+LP-04 PS01,Maintain a register of critical ICT providers,Critical providers register maintained
+LP-04 PS02,Document an exit strategy for each critical provider,Provider exit strategies documented
+LP-05 PS01,Schedule and run vulnerability scans,Vulnerability scans scheduled
+GS-03 SR01,Define patch SLAs and remediate within them,Patch SLAs defined
+LP-06 PS01,Perform access reviews each quarter,Access reviews performed quarterly
+LP-06 PS02,Restrict and justify privileged access,Privileged access restricted

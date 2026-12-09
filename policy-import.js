@@ -342,6 +342,8 @@ function refreshPolicyCards() {
     const map = a && a[f.metaKey];
     set(`imp-map-${key}`, map ? `${map.totalObligations} objectives · ${map.coveredObligations} covered · ${map.uploadDate}` : `No ${f.label} mapping uploaded`);
   });
+  const si = a && a.statementIntentsMeta;
+  set('imp-intents-dora', si ? `${si.total} intents · ${si.statements} statements · ${si.uploadDate}` : 'No statement intents uploaded');
 
   const riskRows = a?.riskRows || [];
   const caps = new Set(riskRows.map(r => r.capId)).size;

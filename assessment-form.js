@@ -180,15 +180,15 @@ function buildCapabilityFields() {
           <span id="imp-soa-${key}" class="import-data-summary">No ${f.label} SOA uploaded</span>
         </div>
         <div class="import-btn-item">
-          <button type="button" class="btn btn-outline" onclick="setImportLens('${key}');showView('policy-import');initPolicyImport()">📥 Import ${f.label} Policy Data</button>
+          <button type="button" class="btn btn-outline" onclick="setImportLens('${key}');showView('policy-import');initPolicyImport()">📥 Import Policy &amp; Standard statements</button>
           <span id="imp-pol-${key}" class="import-data-summary">No ${f.label} policy data uploaded</span>
         </div>
         <div class="import-btn-item">
-          <button type="button" class="btn btn-outline" onclick="setImportLens('${key}');showView('dora-import');initDoraImport()">📥 Import ${f.label} Mapping</button>
+          <button type="button" class="btn btn-outline" onclick="setImportLens('${key}');showView('dora-import');initDoraImport()">📥 Import ${f.label} Mapping to Policy &amp; Standard statements</button>
           <span id="imp-map-${key}" class="import-data-summary">No ${f.label} mapping uploaded</span>
         </div>
         ${key === 'dora' ? `<div class="import-btn-item">
-          <button type="button" class="btn btn-outline" onclick="setImportLens('dora');showView('statement-intents-import');initStatementIntentsImport()">📥 Import Statement Intents</button>
+          <button type="button" class="btn btn-outline" onclick="setImportLens('dora');showView('statement-intents-import');initStatementIntentsImport()">📥 Import Policy &amp; Standard statement Intents</button>
           <span id="imp-intents-dora" class="import-data-summary">No statement intents uploaded</span>
         </div>` : ''}
       </div>

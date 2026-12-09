@@ -369,19 +369,15 @@ function saveAssessment(e) {
   // the import wizards now — the form itself only captures label + date).
   const prevData = editingId ? db.assessments.find(a => a.id === editingId) : null;
 
-  const assessment = {
+  // Preserve ALL previously-imported data and override only the two fields the
+  // form owns (label + date). A spread rather than a hand-maintained whitelist,
+  // so a new import slot (statement intents, CBI mapping, a future intent→control
+  // map, …) is never silently dropped when the assessment is edited and saved.
+  const assessment = Object.assign({}, prevData || {}, {
     id: editingId || Date.now().toString(),
     label: document.getElementById("assessment-label").value.trim(),
     date: document.getElementById("assessment-date").value,
-  };
-  if (prevData) {
-    // Shared control framework (risk data) + each lens's SOA / policy / mapping.
-    ['riskRows', 'factSummary',
-     'policyRows', 'riskPolicyFacts', 'policyStatements', 'doraRows', 'doraMeta', 'doraSoa', 'doraSoaMeta',
-     'micaRows', 'micaMeta', 'micaSoa', 'micaSoaMeta', 'micaPolicyRows', 'micaPolicyMeta', 'micaGroups', 'micaFacts',
-     'nistRows', 'nistMeta', 'nistSoa', 'nistSoaMeta', 'nistPolicyRows', 'nistPolicyMeta', 'nistGroups', 'nistFacts',
-    ].forEach(k => { if (prevData[k] !== undefined) assessment[k] = prevData[k]; });
-  }
+  });
 
   if (editingId) {
     const idx = db.assessments.findIndex(a => a.id === editingId);

@@ -109,7 +109,7 @@ const newedit = await page.evaluate(() => ({
   legacy: document.querySelectorAll('#capability-fields .cap-card, #capability-fields .measure-block').length,
 }));
 assert(newedit.groups === 3 && newedit.shared, 'New/Edit: three lens import groups + shared Risk Data');
-assert(['Import DORA SOA', 'Import MiCA Policy Data', 'Import NIST CSF Mapping', 'Import Risk Data'].every(t => newedit.btns.some(b => b.includes(t))), 'New/Edit: per-lens SOA/Policy/Mapping + Risk Data buttons present');
+assert(['Import DORA SOA', 'Import Policy & Standard statements', 'Import NIST CSF Mapping to Policy & Standard statements', 'Import Policy & Standard statement Intents', 'Import Risk Data'].every(t => newedit.btns.some(b => b.includes(t))), 'New/Edit: per-lens SOA/Policy/Mapping + statement-intents + Risk Data buttons present');
 assert(newedit.legacy === 0, 'New/Edit: legacy capability / maturity cards removed');
 
 // ── Main dashboard: no control cards, no Capability Lens; keeps Planning + History ──

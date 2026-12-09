@@ -15,9 +15,10 @@ const _pgsa = { a: null, mode: 'all', src: 'all', sel: null, open: {}, focus: nu
 // or Group Standard only. Applies to the summary and the detail alike.
 const PGSA_SOURCES = [['all', 'Both', null], ['policy', 'Policy', 'Local Policy'], ['group', 'Group Standard', 'Group Standard']];
 const PGSA_MODES = [
-  ['all',    'Everything'],
-  ['unimpl', 'Not implemented'],
-  ['uneff',  'Not effective'],
+  ['all',      'Everything'],
+  ['unimpl',   'Not implemented'],
+  ['uneff',    'Not effective'],
+  ['undecomp', 'Not decomposed'],
 ];
 // 0 effective · 1 live, not yet effective · 2 draft · 3 gap (same scale as the live view).
 const PGSA_ST = [
@@ -60,7 +61,8 @@ function pgsaModel(currentA) {
   cov.statements.forEach(s => {
     const ctrls = pgsaControls(s);
     const level = ctrls.length ? Math.max(...ctrls.map(c => c.level)) : 3;
-    const row = Object.assign({}, s, { ctrls, level });
+    const intents = (typeof statementIntentsFor === 'function') ? statementIntentsFor(currentA, s.capId, s.ref) : [];
+    const row = Object.assign({}, s, { ctrls, level, intents });
     const documented = docCaps.get(s.capId + '||' + ftNorm(s.ref));
     const targetIds = (documented && documented.size) ? [...documented] : [s.capId];
     targetIds.forEach(id => { (byCap[id] = byCap[id] || []).push(row); });
@@ -141,7 +143,10 @@ function pgsaBody() {
   const effective = all.filter(s => s.level === 0).length;
   const notImpl = s => !s.ctrls.length && !s.exception;
   const notEff = c => c.level > 0;
-  const counts = { unimpl: all.filter(notImpl).length, uneff: all.reduce((n, s) => n + s.ctrls.filter(notEff).length, 0) };
+  const notDecomp = s => !(s.intents && s.intents.length);
+  const counts = { unimpl: all.filter(notImpl).length, uneff: all.reduce((n, s) => n + s.ctrls.filter(notEff).length, 0), undecomp: all.filter(notDecomp).length };
+  const decomposed = all.filter(s => s.intents && s.intents.length).length;
+  const intentTotal = all.reduce((n, s) => n + (s.intents ? s.intents.length : 0), 0);
   const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '—';
 
   if (!total) return `<section class="bd-sec"><p class="bd-pillar-empty">${srcLabel ? `No ${escHtml(srcLabel.toLowerCase())} statements imported yet.` : 'No policy or group-standard statements imported yet.'}</p></section>`;
@@ -171,6 +176,7 @@ function pgsaBody() {
     const kept = cap.stmts.map((s, si) => {
       if (mode === 'unimpl') return notImpl(s) ? { s, si, ctrls: [] } : null;
       if (mode === 'uneff') { const c = s.ctrls.filter(notEff); return c.length ? { s, si, ctrls: c } : null; }
+      if (mode === 'undecomp') return notDecomp(s) ? { s, si, ctrls: s.ctrls } : null;
       return { s, si, ctrls: s.ctrls };
     }).filter(Boolean);
     if (!kept.length) return '';
@@ -204,11 +210,16 @@ function pgsaBody() {
         : `<button type="button" class="bd-gap${s.exception ? ' bd-gap-exc' : ''}${on(sKey)}" ${pick(sKey)}><b>${s.exception ? 'Exception disclosed' : 'No control'}</b><span>${escHtml(gapNote)}</span></button>`;
       const newDoc = s.document !== lastDoc;
       lastDoc = s.document;
+      const ints = s.intents || [];
+      const intentHtml = ints.length
+        ? `<div class="pgsa-intents"><span class="pgsa-intents-lbl">Intents (${ints.length})</span><ol class="pgsa-intent-list">${ints.map(it => `<li><span class="bd-code">I${it.n}</span> ${escHtml(it.intent)}${it.source ? `<span class="pgsa-intent-src"> — ${escHtml(it.source)}</span>` : ''}</li>`).join('')}</ol></div>`
+        : `<div class="pgsa-intents pgsa-intents-none">No intents defined yet — decompose this statement (Prompt Console → “Decompose statements into intents”) so it attests cleanly.</div>`;
       return `<div class="pgsa-row${newDoc ? ' pgsa-newdoc' : ''}${detail ? ' has-detail' : ''}">
         <span class="pgsa-doc">${newDoc ? escHtml(s.document || '—') : `<span class="sr-only">${escHtml(s.document || '')}</span>`}</span>
         <button type="button" class="bd-stmt pgsa-stmt${on(sKey)}" ${pick(sKey)}><span class="bd-code">${escHtml(s.ref || '—')}</span><span class="bd-stmt-head">${escHtml(s.header || '')}</span>${s.owner ? `<span class="bd-stmt-doc">Owner: ${escHtml(s.owner)}</span>` : ''}</button>
         <span class="pgsa-srccell">${pgsaSrcChip(s.source)}</span>
         <div class="pgsa-ctrls bd-ctrls">${ctrlHtml}</div>
+        ${intentHtml}
       </div>${detail}`;
     }).join('');
 
@@ -225,6 +236,7 @@ function pgsaBody() {
   const EMPTY = {
     unimpl: 'Every statement is implemented by a control or carries a disclosed exception.',
     uneff: 'Every control behind these statements is live and rated effective.',
+    undecomp: 'Every statement has been decomposed into intents.',
   };
   return `
     <section class="bd-hero pgsa-hero" aria-labelledby="pgsa-headline">
@@ -234,6 +246,7 @@ function pgsaBody() {
       <div class="bd-mini"><span class="exsum-lbl">Statements</span><b>${total}</b><span class="exsum-frac">policy &amp; group standard</span></div>
       <div class="bd-mini"><span class="exsum-lbl">Implemented</span><b>${pct(implemented, total)}</b><span class="exsum-frac">${implemented} of ${total} with a control or exception</span></div>
       <div class="bd-mini"><span class="exsum-lbl">Effective</span><b>${pct(effective, total)}</b><span class="exsum-frac">${effective} of ${total} backed by effective controls</span></div>
+      <div class="bd-mini"><span class="exsum-lbl">Decomposed</span><b>${pct(decomposed, total)}</b><span class="exsum-frac">${intentTotal} intents across ${decomposed} of ${total}</span></div>
     </div>
     ${pgsaSummary(caps)}
     <div class="bd-sec-hd pgsa-detail-hd"><h2>Statements by capability</h2><span class="no-print">Open a capability to see each statement and the controls behind it</span></div>

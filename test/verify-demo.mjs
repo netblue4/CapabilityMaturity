@@ -598,6 +598,9 @@ const pgsa = await page.evaluate(() => {
     hasSrc: !!root.querySelector('.pgsa-src'),
     detailUnderRow: !!det && det.previousElementSibling?.classList.contains('has-detail'),
     filters: [...root.querySelectorAll('.bd-seg button')].map(b => b.firstChild.textContent.trim()),
+    intentsBlock: !!first.querySelector('.pgsa-intents'),
+    intentItems: first.querySelectorAll('.pgsa-intent-list li').length,
+    decompMini: [...root.querySelectorAll('.bd-mini .exsum-lbl')].some(x => /Decomposed/.test(x.textContent)),
   };
 });
 assert(pgsa.view && pgsa.cards >= 3, `Attestation (RICA) report: one card per capability (${pgsa.cards})`);
@@ -605,7 +608,9 @@ assert(pgsa.collapsed, 'Attestation (RICA) report: each capability card is colla
 assert(pgsa.headers.join(' | ') === 'Document | Policy / Group Standard statement | Source | Control(s) & effectiveness', `Attestation (RICA) report: Document is the first column (${pgsa.headers.join(' | ')})`);
 assert(pgsa.hasSrc && pgsa.hasEff, 'Attestation (RICA) report: statements show their source + each control\'s effectiveness');
 assert(pgsa.detailUnderRow, 'Attestation (RICA) report: selecting a control opens the details box beneath its row');
-assert(pgsa.filters.join(',') === 'Everything,Not implemented,Not effective', `Attestation (RICA) report: gap filters (${pgsa.filters.join(', ')})`);
+assert(pgsa.filters.join(',') === 'Everything,Not implemented,Not effective,Not decomposed', `Attestation (RICA) report: gap filters (${pgsa.filters.join(', ')})`);
+assert(pgsa.intentsBlock && pgsa.intentItems > 0, `Attestation (RICA) report: each statement shows its stored intents inline (${pgsa.intentItems} intents in the first capability)`);
+assert(pgsa.decompMini, 'Attestation (RICA) report: a "Decomposed" stat shows intent coverage');
 const pgsaSum = await page.evaluate(() => {
   showReportModal('pgsa'); document.getElementById('exec-curr-sel').value = 'demo'; generateReport();
   const root = document.getElementById('pgsa-report-content');

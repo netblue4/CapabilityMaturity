@@ -950,7 +950,7 @@ function openAttestModal() {
       host.innerHTML = Object.keys(byType).sort().map(type =>
         `<div class="am-doc-group"><div class="am-doc-type">${esc(type)}</div>${byType[type].sort((a, b) => a[0].localeCompare(b[0])).map(([doc, list]) =>
           `<details class="cd-doc-det"><summary class="cd-doc-sum">${esc(doc)} <span class="am-doc-n">(${list.length} statement${list.length === 1 ? '' : 's'})</span></summary>${list.map(s =>
-            `<label class="am-doc cd-ctrl"><input type="radio" name="att-stmt" class="att-stmt-rb" value="${esc(s.key)}"> ${esc((s.ref ? s.ref + ' — ' : '') + s.header)} <span class="am-doc-n">(${s.controls.length} control${s.controls.length === 1 ? '' : 's'})</span></label>`).join('')}</details>`).join('')}</div>`).join('');
+            `<label class="am-doc cd-ctrl"><input type="checkbox" class="att-stmt-cb" value="${esc(s.key)}"> ${esc((s.ref ? s.ref + ' — ' : '') + s.header)} <span class="am-doc-n">(${s.controls.length} control${s.controls.length === 1 ? '' : 's'})</span></label>`).join('')}</details>`).join('')}</div>`).join('');
     }
   }
   const out = document.getElementById('att-prompt'); if (out) out.value = '';
@@ -959,12 +959,14 @@ function openAttestModal() {
 }
 function generateAttestPrompt() {
   const out = document.getElementById('att-prompt'); if (!out) return;
-  const sel = document.querySelector('#att-stmts .att-stmt-rb:checked');
-  if (!sel) { out.value = '⚠ Expand a policy / group standard and pick one statement to attest.'; return; }
+  const keys = [...document.querySelectorAll('#att-stmts .att-stmt-cb:checked')].map(c => c.value);
+  if (!keys.length) { out.value = '⚠ Expand a policy / group standard and tick one or more statements to attest.'; return; }
   if (!_attText) { out.value = '⚠ Prompt template still loading — try again in a moment.'; _loadAttText(); return; }
-  const s = _attStatements().find(x => x.key === sel.value);
-  if (!s) { out.value = '⚠ That statement is no longer in the data — reopen the popup.'; return; }
-  let block = _attBlock(s);
+  const all = _attStatements();
+  const stmts = keys.map(k => all.find(x => x.key === k)).filter(Boolean)
+    .sort((a, b) => (a.document + (a.ref || a.header)).localeCompare(b.document + (b.ref || b.header)));
+  if (!stmts.length) { out.value = '⚠ The selected statement(s) are no longer in the data — reopen the popup.'; return; }
+  let block = stmts.map(_attBlock).join('\n\n');
   const prior = (document.getElementById('att-prior') && document.getElementById('att-prior').value || '').trim();
   if (prior) block += '\n\n## LAST YEAR\'S ATTESTATION (for consideration — reuse & update, then re-verify against this year\'s controls)\n' + prior;
   out.value = _attText.replace('{{ATTEST_DATA}}', block);

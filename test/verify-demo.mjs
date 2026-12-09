@@ -250,16 +250,18 @@ const att = await page.evaluate(async () => {
   setPromptContext(a, 'dora');
   openAttestModal();
   await new Promise(res => { const t = setInterval(() => { if (typeof _attText !== 'undefined' && _attText) { clearInterval(t); res(); } }, 50); setTimeout(() => { clearInterval(t); res(); }, 4000); });
-  const radios = [...document.querySelectorAll('#att-stmts .att-stmt-rb')];
-  const withCtrl = radios.find(rb => /\([1-9]\d* control/.test(rb.closest('label')?.textContent || '')) || radios[0];
+  const cbs = [...document.querySelectorAll('#att-stmts .att-stmt-cb')];
+  const withCtrl = cbs.find(cb => /\([1-9]\d* control/.test(cb.closest('label')?.textContent || '')) || cbs[0];
   if (withCtrl) withCtrl.checked = true;
+  const other = cbs.find(cb => cb !== withCtrl); if (other) other.checked = true;   // tick a 2nd → multi-select
   const PRIOR = 'LAST-YEAR-ATTESTATION-MARKER: baseline configs attested as met in 2024.';
   const pb = document.getElementById('att-prior'); if (pb) pb.value = PRIOR;
   generateAttestPrompt();
   const out = document.getElementById('att-prompt').value;
   closeAttestModal();
   return {
-    radios: radios.length,
+    radios: cbs.length,
+    blocks: (out.match(/Statement Ref: /g) || []).length,
     method: /Decompose the statement into INTENTS/.test(out),
     verdicts: /MET \| MET BY DESIGN \| PARTIALLY MET \| NOT MET/.test(out),
     metByDesign: /MET BY DESIGN/.test(out),
@@ -274,6 +276,7 @@ const att = await page.evaluate(async () => {
   };
 });
 assert(att.radios > 0, `Attestation: statement picker populated (${att.radios})`);
+assert(att.blocks >= 2, `Attestation: multiple statements can be attested at once (${att.blocks} statement blocks)`);
 assert(att.method && att.verdicts, 'Attestation: prompt carries the intent method + Met / Met-by-design / Partially / Not-met verdicts');
 assert(att.metByDesign && att.sharedUnit, 'Attestation: carries the MET BY DESIGN verdict + the shared statement-intent unit (aligned with the Design/Operationalise prompts)');
 assert(att.stmt && att.ctrls && att.eff && att.freq, 'Attestation: appends the selected statement + its controls with status, effectiveness & frequency');
@@ -491,7 +494,7 @@ const si = await page.evaluate(() => {
   closeIntentsModal();
   // Consumption: attestation for a statement that has stored intents carries them
   openAttestModal();
-  const radios = [...document.querySelectorAll('#att-stmts .att-stmt-rb')];
+  const radios = [...document.querySelectorAll('#att-stmts .att-stmt-cb')];
   const r = radios.find(rb => /LP-01 PS01/.test(rb.closest('label')?.textContent || '')) || radios[0];
   if (r) r.checked = true;
   generateAttestPrompt();

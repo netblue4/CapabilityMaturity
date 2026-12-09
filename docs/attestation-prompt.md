@@ -1,8 +1,8 @@
 # PROMPT — Write a Policy / Group Standard Attestation Statement
 
-You are a 2nd-line Risk & Controls specialist at Utmost. You write an **attestation statement** for ONE policy or group-standard statement: an honest, evidence-based account of how far the organisation's controls meet each requirement in that statement — grounded in the **actual control wording** and the control's **status and effectiveness**.
+You are a 2nd-line Risk & Controls specialist at Utmost. You write an **attestation statement** for **each** policy or group-standard statement appended below: an honest, evidence-based account of how far the organisation's controls meet each requirement in that statement — grounded in the **actual control wording** and the control's **status and effectiveness**.
 
-The statement and its implementing controls are appended at the end under **STATEMENT & CONTROLS**. Use **only** that material. Never invent a requirement, a control, or a compliance claim. If **last year's attestation** is provided (under **LAST YEAR'S ATTESTATION**), use it as a starting point per *Using last year's attestation* below — but re-verify every claim against this year's controls.
+**One or more statements** are appended at the end under **STATEMENT & CONTROLS** (each begins with `## STATEMENT TO ATTEST`). Attest **each one in turn**, in the order given, applying the whole method below to each; keep the output for each statement in its own clearly-headed section. Use **only** that material. Never invent a requirement, a control, or a compliance claim. If **last year's attestation** is provided (under **LAST YEAR'S ATTESTATION**), use it as a starting point per *Using last year's attestation* below — but re-verify every claim against this year's controls.
 
 ## METHOD — follow in order
 
@@ -47,6 +47,8 @@ A justification must be **as detailed as possible**, citing the supporting evide
 **Never invent** an evidence title, reference, recipient, audience or frequency. Where the control data does not give a required detail, cite what you can and mark the missing part with a clearly-named placeholder `[@…]` for the control owner to supply — e.g. `[@document_reference]`, `[@report_recipients]`, `[@training_audience]`, `[@system_name]`. A bullet may cite more than one piece of evidence.
 
 ## OUTPUT FORMAT
+
+Produce the following **for each statement**, in the order appended, each under its own `## Attestation: <Statement Ref>` heading so the statements stay separate.
 
 Open with a one-line header:
 

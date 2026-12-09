@@ -516,6 +516,17 @@ assert(si.importView && si.dlFn && si.launcher, 'Statement intents: import wizar
 assert(si.attHasIntents, 'Statement intents: the attestation prompt reads the stored intents (STATEMENT INTENTS + I1 …)');
 assert(/STATEMENT INTENTS/.test(cd.prompt), 'Statement intents: Operationalise prompt carries the stored STATEMENT INTENTS section');
 assert(/STATEMENT INTENTS/.test(sd.prompt), 'Statement intents: Design-controls prompt carries the stored STATEMENT INTENTS section');
+// Editing + saving the assessment must NOT drop the stored intents (regression:
+// saveAssessment used a field whitelist that omitted statementIntents).
+const persist = await page.evaluate(() => {
+  openAssessmentForm('demo');
+  const before = (db.assessments.find(a => a.id === 'demo').statementIntents || []).length;
+  if (typeof saveAssessment === 'function') saveAssessment({ preventDefault() {} });
+  const after = (db.assessments.find(a => a.id === 'demo').statementIntents || []).length;
+  const inLS = (JSON.parse(localStorage.getItem('ict_maturity_db')).assessments.find(a => a.id === 'demo').statementIntents || []).length;
+  return { before, after, inLS };
+});
+assert(persist.before > 0 && persist.after === persist.before && persist.inLS === persist.before, `Statement intents: survive an assessment edit+save and the localStorage round-trip (before ${persist.before}, after ${persist.after}, stored ${persist.inLS})`);
 assert(/named evidence artefact/i.test(cd.prompt) && /name is the join key/i.test(cd.prompt), 'Operationalise: named evidence is the join key (step → evidence → test)');
 assert(/Test Sample Size/.test(cd.prompt) && /Standard size; Automated = 1/.test(cd.prompt), 'Operationalise: CSA test sampling from the tables (automated = 1)');
 assert(/Key control\?/.test(cd.prompt) && /secondary\/compensating/.test(cd.prompt), 'Operationalise: key vs non-key (secondary/compensating) classification');

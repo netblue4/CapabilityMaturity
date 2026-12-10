@@ -28,9 +28,7 @@ const PROMPT_KINDS = [
     desc: 'Looks at the policy statements and the controls behind them, and proposes new draft controls where a statement is not yet met by a live control.' },
   { id: 'reduce', label: '3 · Reduce number of controls',
     desc: 'Finds controls that pursue the same objective and suggests how to merge and reword them into a single control, keeping full coverage.' },
-  { id: 'csa', label: '4 · Rewrite to CSA standard',
-    desc: 'Brings the selected risk’s controls up to the CSA / RCSA standard — drafts the Control Details, Control Test and Control Test Procedure for each. The controls are appended automatically (Control No, Name, Status, Frequency, Description, Owner); no pasting.' },
-  { id: 'rating', label: '5 · Risk rationale & tier',
+  { id: 'rating', label: '4 · Risk rationale & tier',
     desc: 'Produces the Inherent + Residual risk rationales and per-category tier selections (Customer, Brand, Regulatory, Operational, Project) using the Utmost tier descriptions. The selected risk’s data (description, controls + effectiveness, inherent/residual scores) is appended automatically.' },
 ];
 // Static prompt texts held as repo files (kept out of JS so their backticks / paths /

@@ -218,7 +218,7 @@ const pc = await page.evaluate(() => {
 assert(pc.hasHotspot, 'Prompt Console: unlabelled header hotspot present');
 assert(!pc.openedEarly && pc.opened, 'Prompt Console: opens on 4 hotspot clicks, not fewer');
 assert(pc.asmts >= 2, `Prompt Console: assessment selector populated (${pc.asmts})`);
-assert(['pcRiskPrompts()', 'pcArticleObj()', 'pcObjMap()', 'pcLinkControls()', 'pcOperationalise()', 'pcCtrlDesign()', 'pcAttest()', 'pcCbi()'].every(x => pc.launchers.includes(x)), 'Prompt Console: indexes all prompt launchers (risk, make-objectives, map-objectives, link, operationalise, design-controls, attestation, CBI)');
+assert(["pcRiskPrompt('validate')", "pcRiskPrompt('coverage')", "pcRiskPrompt('reduce')", "pcRiskPrompt('rating')", 'pcArticleObj()', 'pcObjMap()', 'pcIntents()', 'pcLinkControls()', 'pcOperationalise()', 'pcCtrlDesign()', 'pcAttest()', 'pcCbi()'].every(x => pc.launchers.includes(x)), 'Prompt Console: five lifecycle stages indexed (onboard, policy design, control design, 4 risk-design cards deep-linking the popup, reporting)');
 assert(pc.opReady, 'Prompt Console: a launcher sets the shared context and opens its popup');
 
 // ── "How to write a control" guide popup (ℹ on the Operationalise card) ──
@@ -1013,21 +1013,8 @@ const promptsOut = await page.evaluate(() => {
 });
 assert(promptsOut.risks.length >= 5, `Prompts: risk dropdown lists all risks from the upload (${promptsOut.risks.length})`);
 assert(promptsOut.allRisks.includes('Standalone non-DORA risk'), 'Prompts: risk list is not filtered to DORA-linked risks (shows all uploaded)');
-assert(promptsOut.tabs.length === 5 && /Rewrite to CSA standard/.test(promptsOut.tabs[3]) && /Risk rationale & tier/.test(promptsOut.tabs[4]), 'Prompts: options 4 (CSA) and 5 (Risk rationale & tier) present');
-// Option 4 — CSA prompt (docs/csa-rewrite-prompt.md) with the selected risk's
-// controls appended automatically (no paste), incl. the Control Frequency column.
-const csaOut = await page.evaluate(async () => {
-  openPromptsModal();
-  document.getElementById('prompt-risk-sel').value = 'Delayed incident response'; updatePromptView();
-  setPromptKind('csa');
-  for (let i = 0; i < 40 && !/CONTROLS TO PROCESS/.test(document.getElementById('prompt-text').value); i++) { await new Promise(r => setTimeout(r, 50)); updatePromptView(); }
-  const v = document.getElementById('prompt-text').value; closePromptsModal(); return v;
-});
-assert(/to the CSA standard/.test(csaOut) && /CONTROLS TO PROCESS/.test(csaOut) && !/<paste control rows here>/.test(csaOut) && !/{{CSA_CONTROLS}}/.test(csaOut),
-  'Prompts: option 4 loads the CSA prompt and auto-appends controls (no paste placeholder)');
-assert(/\| Control No \| Control Name \| Control Status \| Control Frequency \| Control Description \| Control Owner \|/.test(csaOut) && /\| (Quarterly|Monthly|Annually) \|/.test(csaOut),
-  'Prompts: option 4 appends the selected risk\'s controls incl. the Control Frequency column');
-// Option 5 — risk-rationale prompt with the selected risk's data appended (not pasted).
+assert(promptsOut.tabs.length === 4 && /Reduce number of controls/.test(promptsOut.tabs[2]) && /Risk rationale & tier/.test(promptsOut.tabs[3]) && !promptsOut.tabs.some(t => /CSA/.test(t)), 'Prompts: four risk tabs, "Rewrite to CSA standard" dropped (Risk rationale & tier is now #4)');
+// Risk rationale & tier — prompt with the selected risk's data appended (not pasted).
 const ratOut = await page.evaluate(async () => {
   openPromptsModal();
   document.getElementById('prompt-risk-sel').value = 'Delayed incident response'; updatePromptView();

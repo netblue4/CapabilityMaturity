@@ -28,7 +28,15 @@ function _pcLaunch(fn, forceDora) {
   if (typeof setPromptContext === 'function') setPromptContext(a, forceDora ? 'dora' : _pcLens());
   if (typeof fn === 'function') fn();
 }
-function pcRiskPrompts() { _pcLaunch(window.openPromptsModal, false); }
+// Risk prompts stay one-risk-at-a-time in a single popup (lens follows the
+// console lens picker). Each Risk-design card deep-links straight to its prompt
+// via setPromptKind; the risk itself is still picked inside the popup.
+function pcRiskPrompt(kind) {
+  _pcLaunch(() => {
+    if (typeof window.openPromptsModal === 'function') window.openPromptsModal();
+    if (kind && typeof setPromptKind === 'function') setPromptKind(kind);
+  }, false);
+}
 function pcArticleObj() { _pcLaunch(window.openArticleObjModal, true); }
 function pcObjMap() { _pcLaunch(window.openObjMapModal, true); }
 function pcIntents() { _pcLaunch(window.openIntentsModal, true); }
@@ -55,20 +63,27 @@ function renderPromptIndex() {
     ${note ? `<div class="pc-item-note">${_pcEsc(note)}</div>` : ''}
   </div>`;
   host.innerHTML = `
-    <div class="pc-group"><div class="pc-group-hd">Risk prompts — one risk at a time (Risk Oversight extract)</div>
-      ${card('AI prompts — DORA risks', 'Validate the risk · Control coverage · Reduce controls · Rewrite to CSA standard · Risk rationale & tier. Pick a risk inside the popup.', 'pcRiskPrompts()')}
+    <div class="pc-group"><div class="pc-group-hd">1 · Onboard new Regulatory Requirement</div>
+      ${card('Create Regulatory Objectives from a Requirement', 'Paste a new regulation (e.g. a DORA article / RTS) → a clean set of objectives, one obligation each. Refine them with the LLM.', 'pcArticleObj()')}
     </div>
-    <div class="pc-group"><div class="pc-group-hd">DORA authoring (traceability)</div>
-      ${card('✨ Create objectives from a DORA article', 'Step 1: paste a new DORA article/RTS → a clean set of digital-resilience objectives (one obligation each). Refine them with the LLM.', 'pcArticleObj()')}
-      ${card('✨ Map objectives to policies', 'Step 2: paste the agreed objectives + tick documents → each objective mapped to your statements in the Import DORA Mapping columns.', 'pcObjMap()')}
-      ${card('✨ Decompose statements into intents', 'Author the shared intent unit once: tick statements → break each into its intents (one requirement each, every clause covered). Paste into Import Statement Intents so every control/attestation prompt reads the same intents.', 'pcIntents()')}
-      ${card('✨ Link controls', 'Pick risks + policies/standards → map your controls to statements by intent.', 'pcLinkControls()')}
-      ${card('✨ Operationalise controls', 'Expand a policy/standard, tick controls → reason through the rewrite, then build operational control(s) + control test(s) to the CSA standard.', 'pcOperationalise()', '', 'showControlGuideModal()')}
-      ${card('✨ Design controls for statements', 'Onboarding a new policy/standard with no risk or control yet: tick one or more statements → propose a control set (grouping allowed), confirm, then build operational control(s) + control test(s) to the CSA standard.', 'pcCtrlDesign()', '', 'showControlGuideModal()')}
-      ${card('✍️ Write an attestation statement', 'Pick one policy/standard statement → break it into intents, match the implementing controls, and write the attestation (Met / Met by design / Partially / Not met, reflecting control effectiveness).', 'pcAttest()')}
+    <div class="pc-group"><div class="pc-group-hd">2 · Policies &amp; Standards Design</div>
+      ${card('Map Regulatory Objectives to Policy & Standard Statements', 'Paste the agreed objectives + tick documents → each objective mapped to your statements, in the Import DORA Mapping columns.', 'pcObjMap()')}
+      ${card('Decompose Policy & Standard Statements into Intents', 'Author the shared intent unit once: tick statements → break each into its intents (one requirement each, every clause covered). Paste into Import Statement Intents so every control / attestation prompt reads the same intents.', 'pcIntents()')}
+      ${card('Link Existing Controls to Policy & Standard Statements', 'Pick risks + policies / standards → map your existing controls to statements by intent.', 'pcLinkControls()')}
     </div>
-    <div class="pc-group"><div class="pc-group-hd">CBI self-assessment</div>
-      ${card('📝 CBI evidence-pack generator', 'Map CBI Section-4 questions to your DORA objectives, then generate the Strengths / Weaknesses / maturity table for Excel.', 'pcCbi()', 'Has its own assessment picker.')}
+    <div class="pc-group"><div class="pc-group-hd">3 · Control Design</div>
+      ${card('Design Existing Controls to meet Policy & Standard Statement Intents', 'Expand a policy / standard, tick controls → reason through the rewrite, then build operational control(s) + control test(s) to the CSA standard.', 'pcOperationalise()', '', 'showControlGuideModal()')}
+      ${card('Create New Controls to meet Policy & Standard Statement Intents', 'No existing control yet: tick one or more statements → propose a control set (grouping allowed), confirm, then build operational control(s) + control test(s) to the CSA standard.', 'pcCtrlDesign()', '', 'showControlGuideModal()')}
+    </div>
+    <div class="pc-group"><div class="pc-group-hd">4 · Risk Design — one risk at a time (pick the risk inside; follows the lens picker)</div>
+      ${card('Validate the risk', 'Check the risk description is genuinely related to — and a threat to — the objectives it is mapped to; returns an improved description if not.', "pcRiskPrompt('validate')")}
+      ${card('Control coverage', 'Look at the statements and the controls behind them → propose new draft controls where a statement is not yet met by a live control.', "pcRiskPrompt('coverage')")}
+      ${card('Reduce number of controls', 'Find controls that pursue the same objective and merge / reword them into one, keeping full coverage.', "pcRiskPrompt('reduce')")}
+      ${card('Risk rationale & tier', 'Produce the Inherent + Residual rationales and per-category tier selections. The risk’s data is appended automatically.', "pcRiskPrompt('rating')")}
+    </div>
+    <div class="pc-group"><div class="pc-group-hd">5 · Reporting</div>
+      ${card('Policy and Standards Attestation', 'Pick one or more statements → break each into intents, match the implementing controls, and write the attestation (Met / Met by design / Partially / Not met, reflecting control effectiveness).', 'pcAttest()')}
+      ${card('CBI evidence-pack generator', 'Map CBI Section-4 questions to your DORA objectives, then generate the Strengths / Weaknesses / maturity table for Excel.', 'pcCbi()', 'Has its own assessment picker.')}
     </div>`;
 }
 
@@ -76,7 +91,7 @@ if (typeof window !== 'undefined') {
   window.promptHotspot = promptHotspot;
   window.showPromptConsole = showPromptConsole;
   window.renderPromptIndex = renderPromptIndex;
-  window.pcRiskPrompts = pcRiskPrompts;
+  window.pcRiskPrompt = pcRiskPrompt;
   window.pcArticleObj = pcArticleObj;
   window.pcObjMap = pcObjMap;
   window.pcIntents = pcIntents;
